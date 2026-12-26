@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-27",
+    "changes": [
+      "Nouveau design, sombre et plus futuriste : un disque de lumière mesure le temps restant, et sa couleur dit où tu en es."
+    ]
+  },
+  {
     "version": "0.1.1",
     "date": "2026-12-26",
     "changes": [

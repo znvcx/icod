@@ -3,7 +3,7 @@ import { cleanCode } from '../crypto.js';
 import { $, esc, logo, icon, field, input, check, code, onSubmit, copyText, saveAs } from '../ui.js';
 import { utf8 } from '../crypto.js';
 
-const card = (html, wide = '') => `<div class="sky gate" data-sky="day" style="background:linear-gradient(var(--s1),var(--s2) 55%,var(--s3) 76%,var(--w1) 76%,var(--w2))"><main class="gate-card ${wide}"><a class="brand" href="#/">${logo}${esc(state.about.instanceName)}</a>${html}</main></div>`;
+const card = (html, wide = '') => `<div class="sky gate" data-sky="day"><main class="gate-card ${wide}"><a class="brand" href="#/">${logo}${esc(state.about.instanceName)}</a>${html}</main></div>`;
 const go = (hash) => {
   if (location.hash === hash) dispatchEvent(new Event('hashchange'));
   else location.hash = hash;

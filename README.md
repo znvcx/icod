@@ -6,11 +6,11 @@
 
 *English: a self-hosted, end-to-end encrypted dead man's switch. Miss enough reminders and your loved ones receive the envelopes you sealed for them. The server holds the ciphertext, they hold the key, and neither can open anything alone. The interface is in French.*
 
-![L'accueil : le soleil descend vers la prochaine échéance](docs/accueil.png)
+![L'accueil : le disque descend vers la prochaine échéance](docs/accueil.png)
 
 | Un rappel sans réponse | Les enveloppes | Un proche ouvre la sienne |
 | --- | --- | --- |
-| ![Le soleil est passé sous l'horizon](docs/rappel.png) | ![Quatre enveloppes et leur délai](docs/enveloppes.png) | ![La lettre déchiffrée](docs/ouverture.png) |
+| ![Le disque a passé l'horizon, la lumière vire à l'orange](docs/rappel.png) | ![Quatre enveloppes et leur délai](docs/enveloppes.png) | ![La lettre déchiffrée](docs/ouverture.png) |
 
 ## Ce que ça fait
 
@@ -73,4 +73,4 @@ Voir [CONTRIBUTING.md](CONTRIBUTING.md). Pour une faille, [SECURITY.md](SECURITY
 
 ## Licence
 
-[MIT](LICENSE). Polices Brygada 1918 et Atkinson Hyperlegible sous licence OFL.
+[MIT](LICENSE). Polices Saira, Brygada 1918 et Atkinson Hyperlegible sous licence OFL.

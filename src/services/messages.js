@@ -12,9 +12,9 @@ export function compose({ subject, short, paragraphs, button, urgent = false, at
   const foot = `Message envoyé par ${getSetting('instanceName')}.`;
   const text = [...paragraphs, ...(button ? [`${button[0]} :\n${button[1]}`] : []), foot].join('\n\n');
   const p = (t, style = '') => `<p style="margin:0 0 18px;${style}">${esc(t).replace(/\n/g, '<br>')}</p>`;
-  const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:32px 20px;background:#e9eff5;color:#1b2350;font:17px/1.55 Verdana,Segoe UI,sans-serif"><div style="max-width:540px;margin:0 auto;background:#fff;border-radius:14px;padding:34px 32px 20px">${paragraphs.map((t) => p(t)).join('')}${
-    button ? `<p style="margin:26px 0"><a href="${esc(button[1])}" style="display:inline-block;background:#f6b23c;color:#1b2350;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:10px">${esc(button[0])}</a></p>${p(button[1], 'font-size:13px;color:#56608a;word-break:break-all')}` : ''
-  }${p(foot, 'font-size:13px;color:#56608a')}</div></body></html>`;
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:32px 20px;background:#e8eef3;color:#0b1826;font:17px/1.55 Verdana,Segoe UI,sans-serif"><div style="max-width:540px;margin:0 auto;background:#fff;border-top:4px solid #0b6683;border-radius:8px;padding:34px 32px 20px">${paragraphs.map((t) => p(t)).join('')}${
+    button ? `<p style="margin:26px 0"><a href="${esc(button[1])}" style="display:inline-block;background:#0b6683;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:6px">${esc(button[0])}</a></p>${p(button[1], 'font-size:13px;color:#4b6075;word-break:break-all')}` : ''
+  }${p(foot, 'font-size:13px;color:#4b6075')}</div></body></html>`;
   return { subject, short: short || paragraphs[0], text, html, link: button?.[1] || '', urgent, attachments };
 }
 

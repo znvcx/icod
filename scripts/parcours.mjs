@@ -104,6 +104,10 @@ assert.match(await friend.locator('.prose').innerText(), /notaire[\s\S]*<b>pas d
 const [dl] = await Promise.all([friend.waitForEvent('download'), friend.click('[data-file]')]);
 assert.equal(fs.readFileSync(await dl.path(), 'utf8'), 'contenu du fichier joint');
 await shot(friend, 'e2e-ouverture');
+await friend.emulateMedia({ media: 'print' });
+assert.equal(await friend.locator('.prose').evaluate((el) => getComputedStyle(el).color), 'rgb(0, 0, 0)', 'une lettre s’imprime en noir');
+await shot(friend, 'e2e-impression');
+await friend.emulateMedia({ media: null });
 step('le proche ouvre sa lettre et son fichier');
 
 await p.goto(`${site}/#/proches`);

@@ -32,9 +32,9 @@ const VENDOR = {
   'uqr.js': nm('uqr/dist/index.mjs'),
   ...Object.fromEntries(['argon2', 'blake2', 'utils', '_blake', '_md', '_u64'].map((f) => [`noble/${f}.js`, nm(`@noble/hashes/${f}.js`)])),
   ...Object.fromEntries(
-    [['brygada-1918', 'titre'], ['atkinson-hyperlegible-next', 'texte'], ['atkinson-hyperlegible-mono', 'code']].flatMap(([f, as]) => [
-      [`fonts/${as}.woff2`, `${font(f)}/files/${f}-latin-wght-normal.woff2`],
-      [`fonts/${as}-ext.woff2`, `${font(f)}/files/${f}-latin-ext-wght-normal.woff2`],
+    [['saira', 'titre', 'wdth'], ['brygada-1918', 'lettre'], ['atkinson-hyperlegible-next', 'texte'], ['atkinson-hyperlegible-mono', 'code']].flatMap(([f, as, axis = 'wght']) => [
+      [`fonts/${as}.woff2`, `${font(f)}/files/${f}-latin-${axis}-normal.woff2`],
+      [`fonts/${as}-ext.woff2`, `${font(f)}/files/${f}-latin-ext-${axis}-normal.woff2`],
     ])
   ),
 };

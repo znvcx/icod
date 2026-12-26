@@ -1,7 +1,7 @@
 # Participer
 
 - `npm run dev` (port 3400), `npm run demo` (port 3401, base jetable), `npm test`.
-- Parcours complet dans Chrome : `npm run demo` dans un terminal, `node scripts/parcours.mjs` dans un autre. Captures : `node scripts/shots.mjs --mobile --dark home proches`.
+- Parcours complet dans Chrome : `npm run demo` dans un terminal, `node scripts/parcours.mjs` dans un autre. Captures : `node scripts/shots.mjs --mobile --light home proches`.
 - Après un clone : `git config core.hooksPath .githooks`. Un commit `feat` ou `fix` vient avec sa ligne dans `public/changelog.json` : `node scripts/changelog.mjs "Résumé simple"`.
 - Les règles à ne pas casser sont dans [AGENTS.md](AGENTS.md).
 

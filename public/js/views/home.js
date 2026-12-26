@@ -36,7 +36,7 @@ export function render(root) {
   const [title, text] = HEAD[p.phase](p.timeline);
   const running = !['setup', 'paused'].includes(p.phase);
   root.innerHTML = `<section class="sky today" data-sky="day"><div id="sky" style="position:absolute;inset:0"></div><div class="sky-text"><h1>${esc(p.phase === 'setup' ? `Bonjour ${user.name}` : title)}</h1><p>${esc(text)}</p>
-    ${running ? `<button type="button" class="btn alive" data-alive>${icon('sun')}Je vais bien</button>` : p.phase === 'paused' ? `<button type="button" class="btn alive" data-act="resume">${icon('play')}Reprendre maintenant</button>` : ''}</div></section>
+    ${running ? `<button type="button" class="btn alive" data-alive>${icon('disc')}Je vais bien</button>` : p.phase === 'paused' ? `<button type="button" class="btn alive" data-act="resume">${icon('play')}Reprendre maintenant</button>` : ''}</div></section>
     <div class="page">${p.failing ? `<div class="notice is-bad">${icon('alert')}<p>Le dernier rappel n’a pas pu partir : aucun canal ne répond. <a href="#/connexions">Vérifie tes canaux</a>.</p></div>` : ''}${p.phase === 'setup' ? checklist(ready) : status()}</div>`;
 
   const sky = mountSky($('#sky', root));
@@ -66,7 +66,7 @@ export function render(root) {
     ];
     const can = r.channel && r.reach && r.contact;
     return `<h2 style="margin-bottom:18px">Avant de commencer</h2><ul class="rows">${items.map(([ok, href, t, d]) => `<li><a class="row" href="${href}"><span class="face">${icon(ok ? 'check' : 'plus')}</span><span class="row-main"><b>${t}</b><small>${d}</small></span>${ok ? '<span class="tag is-ok">Prêt</span>' : ''}${icon('right')}</a></li>`).join('')}</ul>
-      <div class="actions"><button type="button" class="btn btn-main" data-act="start" ${can ? '' : 'disabled hidden'}>${icon('sun')}Démarrer la veille</button>${can ? '' : '<span class="soft">Le bouton de démarrage apparaît quand un canal et un proche sont prêts.</span>'}</div>`;
+      <div class="actions"><button type="button" class="btn btn-main" data-act="start" ${can ? '' : 'disabled hidden'}>${icon('disc')}Démarrer la veille</button>${can ? '' : '<span class="soft">Le bouton de démarrage apparaît quand un canal et un proche sont prêts.</span>'}</div>`;
   }
   function status() {
     const t = p.timeline;

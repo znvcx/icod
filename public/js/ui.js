@@ -29,7 +29,7 @@ export const relative = (ms) => (ms > Date.now() ? `dans ${span(ms - Date.now())
 
 // ---------------------------------------------------------------- icônes (traits, 24×24)
 const P = {
-  sun: '<circle cx="12" cy="12" r="4.500"/><path d="M12 2.500v2.200M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.500 1.500M17.200 17.200l1.500 1.500M5.300 18.700l1.500-1.500M17.200 6.800l1.500-1.500"/>',
+  disc: '<circle cx="12" cy="12" r="8.800"/><circle cx="12" cy="12" r="3.800"/>',
   mail: '<rect x="3" y="5.500" width="18" height="13.500" rx="1.500"/><path d="m3.500 7 8.500 6.500L20.500 7"/>',
   users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c1-3.300 3.500-4.800 6.500-4.800s5.500 1.500 6.500 4.800M16 5.300a3.200 3.200 0 0 1 0 6.200M18 15.600c1.800.600 3 2 3.600 4.200"/>',
   path: '<circle cx="5" cy="18.500" r="2"/><circle cx="19" cy="5.500" r="2"/><path d="M7 18.500h8.500a3.300 3.300 0 0 0 0-6.600h-7a3.200 3.200 0 0 1 0-6.400H17"/>',
@@ -49,7 +49,7 @@ const P = {
   bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 21h4"/>', bolt: '<path d="M13 3 5 13.500h6L10.500 21 19 10.500h-6z"/>', moon: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
 };
 export const icon = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
-export const logo = `<svg class="logo" viewBox="0 0 40 28" aria-hidden="true"><circle class="logo-sun" cx="20" cy="13" r="8.500"/><path class="logo-sea" d="M2 17.500h36V22a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z"/><path class="logo-fold" d="m3 18.500 17 6 17-6"/></svg>`;
+export const logo = `<svg class="logo" viewBox="0 0 40 28" aria-hidden="true"><path class="logo-ring" d="M13.200 16.600a8.500 8.500 0 1 1 13.600 0"/><path class="logo-fold" d="M2.500 16.500 20 25.500l17.500-9"/></svg>`;
 
 // ---------------------------------------------------------------- messages et fenêtres
 export function toast(message, kind = 'ok') {

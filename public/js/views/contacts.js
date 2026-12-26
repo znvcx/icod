@@ -6,7 +6,7 @@ import { $, esc, de, icon, code, field, input, check, dialog, onSubmit, busy, co
 import { redraw } from '../app.js';
 import { lockedPage } from './login.js';
 
-const qr = (text) => renderSVG(text, { border: 1, ecc: 'M', blackColor: '#1b2350', whiteColor: '#ffffff' });
+const qr = (text) => renderSVG(text, { border: 1, ecc: 'M', blackColor: '#0b1826', whiteColor: '#ffffff' });
 
 export function render(root) {
   if (!unlocked()) return lockedPage(root);

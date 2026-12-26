@@ -4,7 +4,7 @@ import { $, $$, esc, icon, logo, fail } from './ui.js';
 
 const PAGES = { '': 'home', enveloppes: 'envelopes', enveloppe: 'envelope', proches: 'contacts', deroule: 'plan', connexions: 'connections', reglages: 'settings', journal: 'journal', admin: 'admin' };
 const OPEN = { connexion: 'login', inscription: 'login', secours: 'login', vie: 'alive', p: 'portal', securite: 'security' };
-const NAV = [['', 'sun', 'Aujourd’hui'], ['enveloppes', 'mail', 'Enveloppes'], ['proches', 'users', 'Proches'], ['deroule', 'path', 'Déroulé'], ['connexions', 'plug', 'Connexions']];
+const NAV = [['', 'disc', 'Aujourd’hui'], ['enveloppes', 'mail', 'Enveloppes'], ['proches', 'users', 'Proches'], ['deroule', 'path', 'Déroulé'], ['connexions', 'plug', 'Connexions']];
 const app = $('#app');
 let cleanup = null;
 let turn = 0;
@@ -18,7 +18,7 @@ const shell = (page) => {
     <details class="menu"><summary aria-label="Menu du compte">${icon('user')}</summary><div class="menu-pop">
       <a href="#/reglages">${icon('gear')}Réglages</a><a href="#/journal">${icon('book')}Journal</a><a href="#/securite">${icon('shield')}Comment c’est protégé</a>
       ${user.role === 'admin' ? `<a href="#/admin">${icon('key')}Administration</a>` : ''}<hr>
-      <button type="button" data-theme-toggle>${icon('moon')}Clair ou sombre</button>${unlocked() ? `<button type="button" data-lock>${icon('lock')}Verrouiller le coffre</button>` : ''}
+      <button type="button" data-theme-toggle>${icon('moon')}Thème clair ou sombre</button>${unlocked() ? `<button type="button" data-lock>${icon('lock')}Verrouiller le coffre</button>` : ''}
       <button type="button" data-logout>${icon('out')}Se déconnecter</button></div></details></header><main id="main"></main>`;
 };
 
@@ -66,8 +66,7 @@ document.addEventListener('click', async (e) => {
   if (open && (!open.contains(e.target) || e.target.closest('.menu-pop a, .menu-pop button'))) open.open = false;
   if (e.target.closest('[data-theme-toggle]')) {
     const el = document.documentElement;
-    const dark = (el.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-    localStorage.setItem('icod.theme', (el.dataset.theme = dark ? 'light' : 'dark'));
+    localStorage.setItem('icod.theme', (el.dataset.theme = el.dataset.theme === 'light' ? 'dark' : 'light'));
   }
   if (e.target.closest('[data-lock]')) forget().then(route);
   if (e.target.closest('[data-logout]')) {

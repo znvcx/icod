@@ -1,5 +1,4 @@
-// Chargé avant l'affichage, pour éviter un éclair clair en mode sombre.
+// Chargé avant l'affichage, pour éviter un éclair. Sombre par défaut.
 {
-  const t = localStorage.getItem('icod.theme');
-  if (t) document.documentElement.dataset.theme = t;
+  document.documentElement.dataset.theme = localStorage.getItem('icod.theme') === 'light' ? 'light' : 'dark';
 }

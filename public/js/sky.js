@@ -1,10 +1,10 @@
-// Le ciel : la seule grande image de l'application, et une vraie mesure.
-// Le soleil part haut après un signe de vie, touche l'horizon à l'échéance, puis passe sous l'eau :
+// L'horizon : la seule grande image de l'application, et une vraie mesure.
+// Un disque de lumière part haut après un signe de vie, touche l'horizon à l'échéance, puis avance sur la grille :
 // les rappels, les personnes de confiance et le départ des enveloppes s'échelonnent sur la suite de sa course.
+// L'anneau du disque se vide : temps restant avant l'échéance, puis avant le départ des enveloppes.
 import { esc } from './ui.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const STARS = Array.from({ length: 70 }, (_, i) => [(i * 0.6180339) % 1, ((i * 0.7548776) % 1) * 0.86, 0.6 + ((i * 7) % 5) / 4]);
 const ENVELOPE = '<path d="M-12-8h24V8h-24z"/><path d="m-12-7 12 8 12-8"/>';
 
 /**
@@ -13,14 +13,19 @@ const ENVELOPE = '<path d="M-12-8h24V8h-24z"/><path d="m-12-7 12 8 12-8"/>';
  */
 export function mountSky(el) {
   el.innerHTML = `<svg class="sky-svg" aria-hidden="true"><defs>
-    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset=".62" class="s2"/><stop offset="1" class="s3"/></linearGradient>
-    <linearGradient id="g-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="w1"/><stop offset="1" class="w2"/></linearGradient>
-    <radialGradient id="g-glow"><stop offset="0" class="h1"/><stop offset="1" class="h2"/></radialGradient>
-    <clipPath id="c-sky"><rect id="r-clip"/></clipPath></defs>
-    <rect id="r-sky" fill="url(#g-sky)"/><g id="stars"></g><g clip-path="url(#c-sky)"><circle id="glow" fill="url(#g-glow)"/></g>
-    <path id="p-day" class="p-day"/><g clip-path="url(#c-sky)"><circle id="sun" class="sun"/></g>
-    <rect id="r-sea" fill="url(#g-sea)"/><g id="shine" class="shine"></g><path id="p-night" class="p-night"/><circle id="under" class="under"/>
-    <g id="marks"></g><g id="labels"></g></svg>`;
+    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset=".55" class="s2"/><stop offset="1" class="s3"/></linearGradient>
+    <linearGradient id="g-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="w1"/><stop offset="1" class="w2"/></linearGradient>
+    <radialGradient id="g-glow"><stop offset="0" class="glow"/><stop offset=".35" class="glow2"/><stop offset="1" class="l0"/></radialGradient>
+    <radialGradient id="g-floor" gradientUnits="userSpaceOnUse"><stop offset="0" class="lit"/><stop offset="1" class="unlit"/></radialGradient>
+    <linearGradient id="g-horizon" gradientUnits="userSpaceOnUse"><stop offset="0" class="unlit"/><stop offset=".5" class="l1"/><stop offset="1" class="unlit"/></linearGradient>
+    <linearGradient id="g-trail" gradientUnits="userSpaceOnUse"><stop offset="0" class="l0"/><stop offset="1" class="l1"/></linearGradient>
+    <linearGradient id="g-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".5" stop-color="#fff"/></linearGradient>
+    <mask id="m-floor" maskUnits="userSpaceOnUse"><rect id="r-fade" fill="url(#g-fade)"/></mask></defs>
+    <rect id="r-sky" fill="url(#g-sky)"/><rect id="r-ground" fill="url(#g-ground)"/><g mask="url(#m-floor)"><path id="floor" class="floor"/></g>
+    <circle id="glow" fill="url(#g-glow)"/><rect id="horizon" class="horizon" height="1.5"/>
+    <path id="route" class="route"/><path id="trail" class="trail"/><g id="labels"></g>
+    <g id="disc"><circle id="d-back" class="disc-back"/><circle id="d-rim" class="disc-rim"/><circle id="d-time" class="disc-time" pathLength="100" transform="rotate(-90)"/><circle id="d-hub" class="disc-hub"/></g>
+    <g id="marks"></g></svg>`;
   const svg = el.firstElementChild;
   const at = (id) => svg.querySelector(`#${id}`);
   let W = 0;
@@ -46,23 +51,30 @@ export function mountSky(el) {
   const line = (a, b, g) => Array.from({ length: 41 }, (_, i) => point(a + ((b - a) * i) / 40, g).map((v) => v.toFixed(1)).join(' ')).join('L');
   const set = (id, attrs) => Object.entries(attrs).forEach(([k, v]) => at(id).setAttribute(k, v));
 
-  function placeSun(t) {
+  function placeDisc(t) {
     now = t;
     if (!G) return;
     const g = G;
     const [x, y] = point(t, g);
-    const r = g.wide ? 34 : 25;
-    set('sun', { cx: x, cy: y, r });
-    set('glow', { cx: x, cy: Math.min(y, g.hz), r: r * (g.wide ? 7 : 6) });
-    set('under', { cx: x, cy: y, r: r * 0.36 });
+    // Sous l'horizon, le disque se resserre autour des repères qu'il franchit.
+    const sink = Math.min(1, Math.max(0, (t - 1) / 0.08));
+    const big = g.wide ? 36 : 25;
+    const r = big + ((g.wide ? 15 : 13) - big) * sink;
+    const width = r * 0.17;
+    const left = Math.max(0, (t <= 1 ? 1 - t : 2 - t) * 100);
+    at('disc').setAttribute('transform', `translate(${x} ${y})`);
+    set('d-back', { r });
+    set('d-rim', { r, 'stroke-width': width });
+    set('d-time', { r, 'stroke-width': width, 'stroke-dasharray': `${left} 100`, 'stroke-opacity': left < 0.5 ? 0 : 1 });
+    set('d-hub', { r: r * 0.56 });
     svg.classList.toggle('is-under', t > 1.0001);
-    // Reflet : des traits posés sur l'eau, plus serrés et plus vifs quand le soleil est bas.
-    const low = Math.max(0, 1 - (g.hz - y) / (g.hz - g.top));
-    at('shine').style.opacity = t > 1 ? 0 : 0.25 + low * 0.6;
-    at('shine').innerHTML = t > 1 ? '' : Array.from({ length: 6 }, (_, i) => {
-      const w = r * (1.9 - low * 0.5) * (1 - i * 0.12) * (i % 2 ? 0.72 : 1);
-      return `<path d="M${x - w + (i % 3) * 5} ${g.hz + 7 + i * g.sea * 0.085}h${w * 2}"/>`;
-    }).join('');
+    set('glow', { cx: x, cy: y, r: big * 5.5 });
+    // La grille et la ligne d'horizon s'éclairent à l'aplomb du disque, davantage quand il est bas.
+    const low = Math.min(1, Math.max(0, 1 - (g.hz - y) / (g.hz - g.top)));
+    set('g-floor', { cx: x, cy: g.hz, r: g.sea * (1.6 + low * 1.4) });
+    set('g-horizon', { x1: x - W * 0.5, x2: x + W * 0.5, y1: 0, y2: 0 });
+    set('trail', { d: `M${line(0, t, g)}` });
+    set('g-trail', { x1: g.x0, x2: Math.max(x, g.x0 + 1), y1: 0, y2: 0 });
   }
   function layout() {
     W = el.clientWidth;
@@ -71,11 +83,15 @@ export function mountSky(el) {
     const g = (G = geo());
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     set('r-sky', { width: W, height: g.hz + 1 });
-    set('r-clip', { width: W, height: g.hz });
-    set('r-sea', { y: g.hz, width: W, height: H - g.hz });
-    set('p-day', { d: `M${line(0, 1, g)}` });
-    set('p-night', { d: `M${line(1, 2, g)}` });
-    at('stars').innerHTML = STARS.map(([x, y, r]) => `<circle cx="${x * W}" cy="${y * g.hz}" r="${r}"/>`).join('');
+    for (const id of ['r-ground', 'r-fade']) set(id, { y: g.hz, width: W, height: H - g.hz });
+    set('m-floor', { x: 0, y: g.hz, width: W, height: H - g.hz });
+    set('horizon', { y: g.hz - 0.75, width: W });
+    // Grille en perspective : les lignes fuient vers le point où le disque touche l'horizon.
+    const step = g.wide ? 150 : 84;
+    const rays = Array.from({ length: Math.ceil((W * 4) / step) * 2 + 1 }, (_, i) => `M${g.xd} ${g.hz}L${g.xd + (i - Math.ceil((W * 4) / step)) * step} ${H}`);
+    const rungs = Array.from({ length: 11 }, (_, i) => `M0 ${(g.hz + g.sea / (1.12 + i * 0.42)).toFixed(1)}H${W}`);
+    set('floor', { d: rays.concat(rungs).join('') });
+    set('route', { d: `M${line(0, 2, g)}` });
     at('marks').innerHTML = state.marks.map((m) => {
       const [x, y] = point(m.t, g);
       const body = m.kind === 'release' ? ENVELOPE : m.kind === 'alert' ? '<circle r="8"/><circle r="3"/>' : '<circle r="5.500"/>';
@@ -83,18 +99,18 @@ export function mountSky(el) {
     }).join('');
     const text = (x, y, s, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}">${esc(s)}</text>`;
     const [ex, ey] = point(2, g);
-    at('labels').innerHTML = (state.due ? `<path class="tick" d="M${g.xd} ${g.hz - 7}v14"/>${text(g.xd + (g.wide ? 12 : 8), g.hz - 13, state.due, 'start')}` : '') + (state.end ? text(ex + 14, ey + 32, state.end, 'end').replace('<text', '<text class="on-sea"') : '');
-    placeSun(now ?? state.t);
+    at('labels').innerHTML = (state.due ? `<path class="tick" d="M${g.xd} ${g.hz - 7}v14"/>${text(g.xd + (g.wide ? 12 : 8), g.hz - 14, state.due, 'start')}` : '') + (state.end ? text(ex + 14, ey + 34, state.end, 'end') : '');
+    placeDisc(now ?? state.t);
   }
   function glide(to) {
     cancelAnimationFrame(raf);
     const from = now ?? to;
-    if (from === to || reduced()) return placeSun(to);
+    if (from === to || reduced()) return placeDisc(to);
     const start = performance.now();
     const ms = 700 + Math.abs(to - from) * 900;
     const step = (n) => {
       const k = Math.min(1, (n - start) / ms);
-      placeSun(from + (to - from) * (1 - (1 - k) ** 4));
+      placeDisc(from + (to - from) * (1 - (1 - k) ** 4));
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -108,13 +124,13 @@ export function mountSky(el) {
       if (now == null) now = next.t;
       layout();
       if (animate) glide(next.t);
-      else placeSun(next.t);
+      else placeDisc(next.t);
     },
     stop: () => (ro.disconnect(), cancelAnimationFrame(raf)),
   };
 }
 
-/** Position du soleil d'après le déroulé réel. */
+/** Position du disque d'après le déroulé réel. */
 export function skyFrom(tl, phase, now = Date.now()) {
   const night = (x) => 1 + Math.min(1, Math.max(0, (x - tl.due) / (tl.release - tl.due)));
   const t = phase === 'released' ? 2 : now <= tl.due ? Math.max(0, (now - tl.checkin) / (tl.due - tl.checkin)) : night(now);

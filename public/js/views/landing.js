@@ -5,7 +5,7 @@ import { mountSky } from '../sky.js';
 const MARKS = [1.16, 1.36, 1.56].map((t) => ({ t, kind: 'reminder' })).concat({ t: 1.78, kind: 'alert' }, { t: 2, kind: 'release' });
 const STORY = [
   [0.5, 'day', 'Tu viens de donner signe de vie', 'Tes enveloppes sont scellées. Personne ne peut les lire, pas même ce serveur.'],
-  [0.98, 'gold', 'L’échéance approche', 'Un appui sur « Je vais bien » et le soleil remonte.'],
+  [0.98, 'gold', 'L’échéance approche', 'Un appui sur « Je vais bien » et le disque remonte.'],
   [1.3, 'dusk', 'Premier rappel manqué', 'Par e-mail, SMS ou notification. Un seul bouton à toucher.'],
   [1.5, 'dusk', 'Deuxième rappel', 'Tu choisis combien il y en a, à quel intervalle et par où ils passent.'],
   [1.7, 'dusk', 'Dernier rappel', 'Il annonce clairement ce qui va suivre, et quand.'],

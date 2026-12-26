@@ -2,11 +2,12 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ouvreuse ICOD</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <style>
-:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:40px 18px 80px;background:linear-gradient(#8fbfe3,#eaf2f7 420px) no-repeat #eaf2f7;color:#1b2350;font:18px/1.6 'Segoe UI',system-ui,sans-serif}
-main{max-width:720px;margin:0 auto}h1,h2{font-family:Georgia,serif;line-height:1.15;margin:0 0 14px}h1{font-size:2.3rem}h2{font-size:1.6rem}section{background:#fff;border-radius:16px;padding:28px;margin-top:22px}
-label{display:block;font-weight:600;margin-bottom:18px}input,textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1.5px solid #cdd8e6;border-radius:10px;font:inherit;font-weight:400}#code,textarea{font-family:Consolas,monospace}
-button{padding:12px 22px;border:0;border-radius:10px;background:#f6b23c;color:#1b2350;font:600 1rem 'Segoe UI',system-ui,sans-serif;cursor:pointer}:focus-visible{outline:3px solid #1f5f80;outline-offset:2px}
-.prose{white-space:pre-wrap;overflow-wrap:anywhere;font:1.2rem/1.7 Georgia,serif}.bad{color:#a92a45;font-weight:600}small{color:#525c87}li{margin:8px 0}.frag{overflow-wrap:anywhere;font-family:Consolas,monospace;background:#eaf1f7;padding:12px;border-radius:10px}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:40px 18px 80px;background:linear-gradient(#070b12,#0b1622 420px) no-repeat #0b1622;color:#e6eff7;font:18px/1.6 'Segoe UI',system-ui,sans-serif}
+main{max-width:720px;margin:0 auto}h1,h2{font-weight:500;line-height:1.2;margin:0 0 14px}h1{font-size:2rem}h2{font-size:1.5rem}section{background:#0d141e;border:1px solid #1c2a3a;border-radius:8px;padding:28px;margin-top:22px}
+label{display:block;font-weight:600;margin-bottom:18px}input,textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #34495f;border-radius:6px;background:#070b12;color:inherit;font:inherit;font-weight:400}#code,textarea{font-family:Consolas,monospace}
+button{padding:12px 22px;border:0;border-radius:6px;background:#86e3ff;color:#04121b;font:600 1rem 'Segoe UI',system-ui,sans-serif;cursor:pointer}:focus-visible{outline:2px solid #fff;outline-offset:3px}a{color:#86e3ff}
+.prose{white-space:pre-wrap;overflow-wrap:anywhere;font:1.2rem/1.7 Georgia,serif}.bad{color:#ff8d85;font-weight:600}small{color:#93a6ba}li{margin:8px 0}.frag{overflow-wrap:anywhere;font-family:Consolas,monospace;background:#142030;padding:12px;border-radius:6px}
+@media print{body,section,.frag{background:none;border:0;color:#000}form,button{display:none}}
 </style></head><body><main><h1>Ouvrir une enveloppe sans Internet</h1><p>Cette page lit la copie jointe au message que vous avez reçu (« enveloppe-icod.txt »). Tout se passe sur cet ordinateur : rien n’est envoyé.</p>
 <section><form><label>Le fichier reçu<input type="file" id="file" required></label><label>Le code de votre carte<input id="code" required autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"></label><button>Ouvrir</button> <span class="bad" role="alert"></span></form></section><div id="out"></div></main>
 <script type="module">

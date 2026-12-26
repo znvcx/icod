@@ -9,7 +9,7 @@ export async function render(root, _page, token, fromCard = '') {
   if (fromCard) history.replaceState(null, '', `#/p/${token}`);
   const headers = { 'x-token': token };
   const post = (path, body, o) => api.post(`/portal/contact/${path}`, body, { headers, ...o });
-  const frame = (html, scene = 'day') => (root.innerHTML = `<div class="sky gate" data-sky="${scene}" style="background:linear-gradient(var(--s1),var(--s2) 55%,var(--s3) 76%,var(--w1) 76%,var(--w2))"><main class="gate-card is-wide"><span class="brand">${logo}${esc(state.about.instanceName)}</span>${html}</main></div>`);
+  const frame = (html, scene = 'day') => (root.innerHTML = `<div class="sky gate" data-sky="${scene}"><main class="gate-card is-wide"><span class="brand">${logo}${esc(state.about.instanceName)}</span>${html}</main></div>`);
   let info;
   let secret = null; // { code, proof }
   try {
@@ -33,7 +33,7 @@ export async function render(root, _page, token, fromCard = '') {
   function askNews() {
     const { until, confirmed } = info.ask;
     frame(`<h1>Avez-vous des nouvelles ${esc(de(info.from))} ?</h1><p>Bonjour ${esc(info.name)}. ${esc(info.from)} ne donne plus signe de vie ici, malgré plusieurs rappels. Essayez de le savoir directement, par téléphone ou en passant voir.</p>
-      <div class="actions"><button type="button" class="btn btn-main" data-news>${icon('sun')}Oui, j’ai des nouvelles</button></div><p class="soft" style="margin:12px 0 30px">Tout s’arrête, et rien n’est envoyé.</p>
+      <div class="actions"><button type="button" class="btn btn-main" data-news>${icon('disc')}Oui, j’ai des nouvelles</button></div><p class="soft" style="margin:12px 0 30px">Tout s’arrête, et rien n’est envoyé.</p>
       ${confirmed ? `<div class="notice">${icon('check')}<p>Vous avez répondu être sans nouvelles. Vous pouvez encore changer d’avis avec le bouton ci-dessus.</p></div>` : `<details class="fold"><summary>Non, je suis sans nouvelles</summary><div><p>Sans réponse contraire, les messages partiront ${when(until)}. Votre confirmation peut avancer ce moment. Elle demande votre code.</p>${codeForm('Confirmer')}</div></details>`}`, 'dusk');
     $('[data-news]', root).onclick = (e) => {
       const b = e.currentTarget;
@@ -53,7 +53,7 @@ export async function render(root, _page, token, fromCard = '') {
 
   function gate() {
     frame(info.released ? `<h1>${esc(info.from)} vous a laissé un message</h1><p>Bonjour ${esc(info.name)}. Prenez le temps qu’il vous faut. Ce qui suit est chiffré et ne s’ouvre qu’avec votre code.</p>${codeForm('Ouvrir')}<p class="soft" style="margin-top:22px">Code perdu ? Personne ne peut le retrouver, pas même nous. Cherchez une carte imprimée parmi vos papiers, ou demandez à un autre proche s’il a reçu les mêmes messages.</p>`
-      : `<h1>Rien à ouvrir pour l’instant</h1><p>Bonjour ${esc(info.name)}. ${esc(info.from)} vous a choisi pour recevoir des messages si un jour ses signes de vie s’arrêtaient. Aujourd’hui, tout va bien.</p><p>Vous pouvez vérifier ici que votre code fonctionne.</p>${codeForm('Vérifier mon code')}`, info.released ? 'dusk' : 'day');
+      : `<h1>Rien à ouvrir pour l’instant</h1><p>Bonjour ${esc(info.name)}. ${esc(info.from)} vous a choisi pour recevoir des messages si un jour ses signes de vie s’arrêtaient. Aujourd’hui, tout va bien.</p><p>Vous pouvez vérifier ici que votre code fonctionne.</p>${codeForm('Vérifier mon code')}`, 'day');
     onSubmit($('[data-code]', root), async (f) => {
       await prove(f.get('code'));
       if (info.released) return show();
@@ -76,7 +76,7 @@ export async function render(root, _page, token, fromCard = '') {
       if (!content) return `<article class="opened"><h2>Une enveloppe à ouvrir ensemble</h2><p>${esc(info.from)} a voulu que ${env.quorum} personnes soient d’accord pour l’ouvrir. ${missing > 0 ? `Il manque l’accord de ${plural(missing, 'personne')} parmi ${esc(listWords(env.others.filter((o) => !o.share).map((o) => o.name)))}.` : ''}</p>${share || `<p>${icon('check')} Votre accord est donné. Revenez quand les autres auront donné le leur.</p>`}<div class="actions"><button type="button" class="link" data-again>Actualiser</button></div></article>`;
       return `<article class="opened"><h2>${esc(content.title)}</h2><div class="prose">${prose(content.body)}</div>${content.files?.length ? `<ul class="files" style="margin-top:22px">${content.files.map((f, j) => `<li>${icon('file')}<span>${esc(f.name)} <small class="soft">${size(f.size)}</small></span><button type="button" class="btn btn-small" data-file="${i}.${j}">${icon('download')}Télécharger</button></li>`).join('')}</ul>` : ''}${share ? `<div style="margin-top:22px">${share}</div>` : ''}</article>`;
     };
-    frame(`<h1>De la part ${esc(de(info.from))}</h1>${opened.length ? '' : '<p>Aucune enveloppe ne vous est destinée pour l’instant.</p>'}${data.later ? `<p>${plural(data.later, 'autre enveloppe vous sera transmise', 'autres enveloppes vous seront transmises')} plus tard. Vous recevrez un message.</p>` : ''}${opened.map(one).join('')}${opened.some((o) => o.content) ? `<div class="actions no-print"><button type="button" class="btn" data-print>${icon('print')}Imprimer</button></div>` : ''}`, 'dusk');
+    frame(`<h1>De la part ${esc(de(info.from))}</h1>${opened.length ? '' : '<p>Aucune enveloppe ne vous est destinée pour l’instant.</p>'}${data.later ? `<p>${plural(data.later, 'autre enveloppe vous sera transmise', 'autres enveloppes vous seront transmises')} plus tard. Vous recevrez un message.</p>` : ''}${opened.map(one).join('')}${opened.some((o) => o.content) ? `<div class="actions no-print"><button type="button" class="btn" data-print>${icon('print')}Imprimer</button></div>` : ''}`);
     root.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
