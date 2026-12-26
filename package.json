@@ -1,6 +1,6 @@
 {
   "name": "icod",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Un veilleur numérique : tant que tu donnes signe de vie, rien ne part. Sinon, tes proches reçoivent tes instructions, chiffrées de bout en bout.",
   "type": "module",
