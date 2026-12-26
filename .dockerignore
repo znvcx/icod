@@ -1,0 +1,13 @@
+.git
+node_modules
+data
+data-demo
+.env
+.env.*
+!.env.example
+.secret
+*.log
+.auto-improve
+test
+.github
+.githooks

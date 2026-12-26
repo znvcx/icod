@@ -1,0 +1,22 @@
+# ICOD : guide pour les agents et les contributeurs
+
+Veilleur numérique auto-hébergé. Priorités, dans l'ordre : ne jamais déclencher à tort, ne jamais oublier de déclencher, ne jamais laisser lire.
+
+## Organisation
+- `src/services/protocol.js` : le déroulé (rappels, sursis, personnes de confiance, déclenchement). `deliver.js` : envois et file d'attente. `events.js` : journal et automatisations.
+- `src/channels/` : un fichier par service d'envoi. `src/routes/portal.js` : pages sans compte (lien d'un rappel, page d'un proche). `src/routes/v1.js` : API à jeton.
+- `public/js/crypto.js` : toute la cryptographie, pure, partagée avec les tests et l'ouvreuse. `vault.js` : coffre et enregistrements. `sky.js` : le ciel. `views/` : une vue par page, `render(root, page, ...args)`, qui peut renvoyer une fonction de nettoyage.
+- `docs/ouvreuse.html` est généré : `npm run build:offline` après toute modification de `crypto.js` ou de `scripts/offline.html`. Un test le vérifie.
+
+## Règles à ne pas casser
+- **Aucun texte d'enveloppe, titre, nom de fichier, mot de passe ou code de carte ne part en clair au serveur.** Toute nouvelle donnée confidentielle passe par `seal` avec un contexte propre.
+- **Changer un format chiffré casse des enveloppes qui serviront dans dix ans.** Ajouter une version, ne jamais modifier l'ancienne. Un fichier `icod/1` déjà envoyé doit toujours s'ouvrir.
+- **Rien ne se déclenche sans que chaque rappel soit parti, un par délai.** Un arrêt du serveur ne se rattrape pas.
+- **Une lecture ne valide jamais rien** : les robots des messageries suivent les liens.
+- **Le code de détresse ne laisse aucune trace** visible : ni journal, ni réponse différente.
+- **Un membre n'atteint jamais les données d'un autre** : toute requête filtre par `user_id`. Toute adresse saisie par un membre passe par `safeRequest`.
+- Toute écriture exige l'en-tête `x-icod`. Pas de script dans le HTML (CSP). Toute valeur affichée passe par `esc()`. Aucune ressource externe.
+
+## Écriture et design
+- Français, phrases courtes, pas d'emoji ni de tiret cadratin. « Tu » pour le membre, « vous » pour ses proches, qui lisent peut-être dans un moment difficile.
+- Le ciel est la seule grande image : le soleil mesure le temps restant. Le jaune est réservé au soleil et à l'action principale. Regarder tout changement à 390 et 1360 px, en clair et en sombre.

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ouvreuse ICOD</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:40px 18px 80px;background:linear-gradient(#8fbfe3,#eaf2f7 420px) no-repeat #eaf2f7;color:#1b2350;font:18px/1.6 'Segoe UI',system-ui,sans-serif}
+main{max-width:720px;margin:0 auto}h1,h2{font-family:Georgia,serif;line-height:1.15;margin:0 0 14px}h1{font-size:2.3rem}h2{font-size:1.6rem}section{background:#fff;border-radius:16px;padding:28px;margin-top:22px}
+label{display:block;font-weight:600;margin-bottom:18px}input,textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1.5px solid #cdd8e6;border-radius:10px;font:inherit;font-weight:400}#code,textarea{font-family:Consolas,monospace}
+button{padding:12px 22px;border:0;border-radius:10px;background:#f6b23c;color:#1b2350;font:600 1rem 'Segoe UI',system-ui,sans-serif;cursor:pointer}:focus-visible{outline:3px solid #1f5f80;outline-offset:2px}
+.prose{white-space:pre-wrap;overflow-wrap:anywhere;font:1.2rem/1.7 Georgia,serif}.bad{color:#a92a45;font-weight:600}small{color:#525c87}li{margin:8px 0}.frag{overflow-wrap:anywhere;font-family:Consolas,monospace;background:#eaf1f7;padding:12px;border-radius:10px}
+</style></head><body><main><h1>Ouvrir une enveloppe sans Internet</h1><p>Cette page lit la copie jointe au message que vous avez reçu (« enveloppe-icod.txt »). Tout se passe sur cet ordinateur : rien n’est envoyé.</p>
+<section><form><label>Le fichier reçu<input type="file" id="file" required></label><label>Le code de votre carte<input id="code" required autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"></label><button>Ouvrir</button> <span class="bad" role="alert"></span></form></section><div id="out"></div></main>
+<script type="module">
+// Toute la cryptographie de bout en bout. Module pur : il sert au navigateur, à l'ouvreuse hors ligne
+// et aux tests Node, sans dépendance. Rien ici ne parle au réseau.
+//
+// Uniquement du chiffrement symétrique (AES-256-GCM, HKDF-SHA-256) et un partage de Shamir :
+// aucune clé publique, donc rien qu'un ordinateur quantique pourrait casser par l'algorithme de Shor.
+const subtle = globalThis.crypto.subtle;
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+const randomBytes = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
+const utf8 = (s) => enc.encode(s);
+const fromUtf8 = (b) => dec.decode(b);
+
+function b64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unb64(text) {
+  const s = atob(String(text).replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+// ---------------------------------------------------------------- dérivation et chiffrement
+
+/** Clé ou secret dérivé d'une matière à forte entropie, séparé par son usage. */
+async function derive(material, usage, salt = '') {
+  const base = await subtle.importKey('raw', material, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: utf8(salt), info: utf8(`icod/v1/${usage}`) }, base, 256));
+}
+
+const importKey = (raw) => subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+const asKey = (key) => (key instanceof Uint8Array ? importKey(key) : key);
+
+/** Chiffre des octets. `context` est authentifié : un bloc déplacé vers un autre emplacement ne s'ouvre plus. */
+async function sealBytes(key, bytes, context) {
+  const iv = randomBytes(12);
+  const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: utf8(`icod/v1/${context}`) }, await asKey(key), bytes));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv);
+  out.set(ct, 12);
+  return out;
+}
+async function openBytes(key, sealed, context) {
+  return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: sealed.subarray(0, 12), additionalData: utf8(`icod/v1/${context}`) }, await asKey(key), sealed.subarray(12)));
+}
+
+/** Objet JSON chiffré. La longueur est arrondie : la taille du bloc ne dit presque rien du texte. */
+async function seal(key, value, context, block = 64) {
+  const json = utf8(JSON.stringify(value));
+  const padded = new Uint8Array(Math.ceil(json.length / block) * block).fill(32);
+  padded.set(json);
+  return b64(await sealBytes(key, padded, context));
+}
+const open = async (key, sealed, context) => JSON.parse(fromUtf8(await openBytes(key, unb64(sealed), context)));
+
+// ---------------------------------------------------------------- codes à recopier
+
+// Base 32 sans I, L, O ni U : aucun caractère ne se confond à la lecture.
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/** Code de 30 caractères (150 bits), par groupes de cinq. */
+const newCode = () => [...randomBytes(30)].map((b, i) => (i && i % 5 === 0 ? '-' : '') + ALPHABET[b & 31]).join('');
+
+/** Remet au propre un code saisi à la main ; null s'il ne peut pas être complet. */
+function cleanCode(input) {
+  const s = String(input ?? '').toUpperCase().replace(/[\s\-–—_.]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  return s.length === 30 && [...s].every((c) => ALPHABET.includes(c)) ? s.match(/.{5}/g).join('-') : null;
+}
+const codeBytes = (code) => {
+  const clean = cleanCode(code);
+  if (!clean) throw new Error('Ce code est incomplet : il compte 30 caractères.');
+  return utf8(clean);
+};
+
+const contactKey = async (code) => derive(codeBytes(code), 'contact');
+const recoveryKeys = async (code) => ({ kek: await derive(codeBytes(code), 'recovery-kek'), auth: b64(await derive(codeBytes(code), 'recovery-auth')) });
+
+/** Deux secrets indépendants tirés du mot de passe étiré : l'un ouvre le coffre et reste ici, l'autre sert à se connecter. */
+const passwordKeys = async (master) => ({ kek: await derive(master, 'kek'), auth: b64(await derive(master, 'auth')) });
+
+// ---------------------------------------------------------------- partage de Shamir, GF(256)
+
+const EXP = new Uint8Array(510);
+const LOG = new Uint8Array(256);
+for (let i = 0, x = 1; i < 255; i++) {
+  EXP[i] = EXP[i + 255] = x;
+  LOG[x] = i;
+  x ^= (x << 1) ^ (x & 0x80 ? 0x11b : 0); // x × 3 modulo x⁸+x⁴+x³+x+1
+  x &= 0xff;
+}
+const mul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+const div = (a, b) => (a ? EXP[LOG[a] + 255 - LOG[b]] : 0);
+
+/** Découpe un secret en n fragments : k suffisent à le retrouver, k-1 n'apprennent rien. */
+function split(secret, n, k) {
+  if (!(k >= 2 && k <= n && n <= 255)) throw new Error('Partage impossible.');
+  const parts = Array.from({ length: n }, (_, i) => ({ x: i + 1, y: new Uint8Array(secret.length) }));
+  secret.forEach((byte, pos) => {
+    const coef = [byte, ...randomBytes(k - 1)];
+    for (const p of parts) p.y[pos] = coef.reduceRight((acc, c) => mul(acc, p.x) ^ c, 0);
+  });
+  return parts.map((p) => `${p.x}.${b64(p.y)}`);
+}
+function combine(shares) {
+  const parts = [...new Map(shares.map((s) => [Number(s.split('.')[0]), unb64(s.split('.')[1])])).entries()];
+  return Uint8Array.from(parts[0][1], (_, pos) =>
+    parts.reduce((sum, [xi, y]) => sum ^ mul(y[pos], parts.reduce((l, [xj]) => (xj === xi ? l : mul(l, div(xj, xi ^ xj))), 1)), 0)
+  );
+}
+
+// ---------------------------------------------------------------- enveloppes
+
+/**
+ * Prépare une enveloppe. Chaque enregistrement tire une clé neuve : un destinataire retiré
+ * ne peut pas lire la version suivante avec ce qu'il a gardé.
+ * recipients : [{ id, code }]. quorum : nombre de proches nécessaires (1 = chacun ouvre seul).
+ */
+async function packEnvelope({ id, revision, content, recipients, quorum = 1, vaultKey }) {
+  const key = randomBytes(32);
+  const room = b64(randomBytes(32));
+  const shares = quorum > 1 ? split(key, recipients.length, quorum) : [];
+  return {
+    revision,
+    quorum,
+    content: await seal(key, content, `envelope/${id}/${revision}`, 1024),
+    ownerKey: await seal(vaultKey, { key: b64(key) }, `envelope-key/${id}`),
+    recipients: await Promise.all(
+      recipients.map(async (r, i) => ({
+        contact: r.id,
+        payload: await seal(await contactKey(r.code), quorum > 1 ? { share: shares[i], room } : { key: b64(key) }, `recipient/${id}/${revision}/${r.id}`),
+      }))
+    ),
+  };
+}
+
+async function openOwn({ id, revision, content, ownerKey }, vaultKey) {
+  const { key } = await open(vaultKey, ownerKey, `envelope-key/${id}`);
+  return open(unb64(key), content, `envelope/${id}/${revision}`);
+}
+
+/** Ce que le code d'un proche révèle : la clé entière, ou son fragment et la clé d'échange entre destinataires. */
+const openPayload = async (env, contactId, code) => open(await contactKey(code), env.payload, `recipient/${env.id}/${env.revision}/${contactId}`);
+
+/** Fragment confié aux autres destinataires : le serveur le transmet sans pouvoir le lire. */
+const sealShare = (part, env) => seal(unb64(part.room), { share: part.share }, `share/${env.id}/${env.revision}`);
+const openShare = async (part, env, sealed) => (await open(unb64(part.room), sealed, `share/${env.id}/${env.revision}`)).share;
+
+/** Ouvre une enveloppe avec la clé, ou avec assez de fragments. */
+async function openContent(env, part, others = []) {
+  const shares = [...new Set([part.share, ...others].filter(Boolean))];
+  if (!part.key && shares.length < env.quorum) return null;
+  return open(part.key ? unb64(part.key) : combine(shares), env.content, `envelope/${env.id}/${env.revision}`);
+}
+
+const sealFile = (key, id, bytes) => sealBytes(key, bytes, `file/${id}`);
+const openFile = (file, bytes) => openBytes(unb64(file.key), bytes, `file/${file.id}`);
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls ?? '' });
+const download = (bytes, name) => {
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob([bytes]));
+  a.download = name;
+  a.click();
+};
+async function show(env, part, others, box) {
+  box.replaceChildren();
+  const content = await openContent(env, part, others);
+  if (!content) {
+    box.append(el('h2', 'Une enveloppe à ouvrir ensemble'), el('p', `Il faut les fragments de ${env.quorum} personnes. Voici le vôtre, à échanger de vive voix ou sur papier avec les autres destinataires :`), el('p', part.share, 'frag'));
+    const area = Object.assign(el('textarea'), { rows: 3 });
+    const label = el('label', 'Fragments des autres, un par ligne');
+    label.append(area);
+    const go = el('button', 'Réunir les fragments');
+    const bad = el('p', '', 'bad');
+    go.onclick = async () => {
+      try {
+        const lines = area.value.split(/\s+/).filter((l) => /^\d+\.[\w-]{43}$/.test(l));
+        if (new Set([part.share, ...lines]).size < env.quorum) throw 0;
+        await show(env, part, lines, box);
+      } catch {
+        await show(env, part, [], box);
+        box.append(el('p', 'Ces fragments ne suffisent pas. Vérifiez chaque caractère.', 'bad'));
+      }
+    };
+    box.append(label, go, bad);
+    return;
+  }
+  box.append(el('h2', content.title), el('div', content.body, 'prose'));
+  const list = el('ul');
+  for (const f of content.files || []) {
+    const kept = env.files.find((x) => x.id === f.id && x.data);
+    const li = el('li', kept ? '' : `${f.name} : trop lourd pour cette copie, à récupérer sur le site.`);
+    if (kept) {
+      const b = el('button', `Enregistrer ${f.name}`);
+      b.onclick = async () => download(await openFile(f, unb64(kept.data)), f.name);
+      li.append(b);
+    }
+    list.append(li);
+  }
+  if (list.children.length) box.append(list);
+}
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const bad = $('form .bad');
+  bad.textContent = '';
+  $('#out').replaceChildren();
+  let copy;
+  try {
+    copy = JSON.parse(await $('#file').files[0].text());
+    if (copy.format !== 'icod/1') throw 0;
+  } catch {
+    return void (bad.textContent = 'Ce fichier n’est pas une copie ICOD.');
+  }
+  const code = cleanCode($('#code').value);
+  if (!code) return void (bad.textContent = 'Le code compte 30 caractères.');
+  try {
+    for (const env of copy.envelopes) {
+      const part = await openPayload(env, copy.contact, code);
+      const box = el('section');
+      $('#out').append(box);
+      await show(env, part, [], box);
+    }
+  } catch {
+    $('#out').replaceChildren();
+    bad.textContent = 'Ce code n’ouvre pas ce fichier. Vérifiez chaque groupe de cinq caractères.';
+  }
+};
+</script></body></html>

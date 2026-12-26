@@ -1,0 +1,19 @@
+# Exemple Docker Compose. Copie-le en compose.yaml, ajuste, puis : docker compose up -d
+services:
+  icod:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Accessible depuis cette machine seulement ; mets un proxy HTTPS (Caddy, nginx, Traefik) devant.
+      - "127.0.0.1:3400:3400"
+    environment:
+      # Code à saisir pour devenir administrateur en créant le premier compte.
+      SETUP_CODE: "change-moi"
+      # Derrière un proxy HTTPS :
+      # SECURE_COOKIES: "true"
+      # Une fois ton compte créé, ferme les inscriptions dans l’administration si tu es seul.
+    volumes:
+      - icod-data:/data
+
+volumes:
+  icod-data:

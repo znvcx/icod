@@ -1,0 +1,1 @@
+{ "name": "ICOD", "short_name": "ICOD", "description": "Tant que tu donnes signe de vie, rien ne part.", "lang": "fr", "start_url": "./", "display": "standalone", "background_color": "#f2f6fa", "theme_color": "#f2f6fa", "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

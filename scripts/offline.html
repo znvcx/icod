@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ouvreuse ICOD</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:40px 18px 80px;background:linear-gradient(#8fbfe3,#eaf2f7 420px) no-repeat #eaf2f7;color:#1b2350;font:18px/1.6 'Segoe UI',system-ui,sans-serif}
+main{max-width:720px;margin:0 auto}h1,h2{font-family:Georgia,serif;line-height:1.15;margin:0 0 14px}h1{font-size:2.3rem}h2{font-size:1.6rem}section{background:#fff;border-radius:16px;padding:28px;margin-top:22px}
+label{display:block;font-weight:600;margin-bottom:18px}input,textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1.5px solid #cdd8e6;border-radius:10px;font:inherit;font-weight:400}#code,textarea{font-family:Consolas,monospace}
+button{padding:12px 22px;border:0;border-radius:10px;background:#f6b23c;color:#1b2350;font:600 1rem 'Segoe UI',system-ui,sans-serif;cursor:pointer}:focus-visible{outline:3px solid #1f5f80;outline-offset:2px}
+.prose{white-space:pre-wrap;overflow-wrap:anywhere;font:1.2rem/1.7 Georgia,serif}.bad{color:#a92a45;font-weight:600}small{color:#525c87}li{margin:8px 0}.frag{overflow-wrap:anywhere;font-family:Consolas,monospace;background:#eaf1f7;padding:12px;border-radius:10px}
+</style></head><body><main><h1>Ouvrir une enveloppe sans Internet</h1><p>Cette page lit la copie jointe au message que vous avez reçu (« enveloppe-icod.txt »). Tout se passe sur cet ordinateur : rien n’est envoyé.</p>
+<section><form><label>Le fichier reçu<input type="file" id="file" required></label><label>Le code de votre carte<input id="code" required autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"></label><button>Ouvrir</button> <span class="bad" role="alert"></span></form></section><div id="out"></div></main>
+<script type="module">
+/*CRYPTO*/
+const $ = (s) => document.querySelector(s);
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls ?? '' });
+const download = (bytes, name) => {
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob([bytes]));
+  a.download = name;
+  a.click();
+};
+async function show(env, part, others, box) {
+  box.replaceChildren();
+  const content = await openContent(env, part, others);
+  if (!content) {
+    box.append(el('h2', 'Une enveloppe à ouvrir ensemble'), el('p', `Il faut les fragments de ${env.quorum} personnes. Voici le vôtre, à échanger de vive voix ou sur papier avec les autres destinataires :`), el('p', part.share, 'frag'));
+    const area = Object.assign(el('textarea'), { rows: 3 });
+    const label = el('label', 'Fragments des autres, un par ligne');
+    label.append(area);
+    const go = el('button', 'Réunir les fragments');
+    const bad = el('p', '', 'bad');
+    go.onclick = async () => {
+      try {
+        const lines = area.value.split(/\s+/).filter((l) => /^\d+\.[\w-]{43}$/.test(l));
+        if (new Set([part.share, ...lines]).size < env.quorum) throw 0;
+        await show(env, part, lines, box);
+      } catch {
+        await show(env, part, [], box);
+        box.append(el('p', 'Ces fragments ne suffisent pas. Vérifiez chaque caractère.', 'bad'));
+      }
+    };
+    box.append(label, go, bad);
+    return;
+  }
+  box.append(el('h2', content.title), el('div', content.body, 'prose'));
+  const list = el('ul');
+  for (const f of content.files || []) {
+    const kept = env.files.find((x) => x.id === f.id && x.data);
+    const li = el('li', kept ? '' : `${f.name} : trop lourd pour cette copie, à récupérer sur le site.`);
+    if (kept) {
+      const b = el('button', `Enregistrer ${f.name}`);
+      b.onclick = async () => download(await openFile(f, unb64(kept.data)), f.name);
+      li.append(b);
+    }
+    list.append(li);
+  }
+  if (list.children.length) box.append(list);
+}
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const bad = $('form .bad');
+  bad.textContent = '';
+  $('#out').replaceChildren();
+  let copy;
+  try {
+    copy = JSON.parse(await $('#file').files[0].text());
+    if (copy.format !== 'icod/1') throw 0;
+  } catch {
+    return void (bad.textContent = 'Ce fichier n’est pas une copie ICOD.');
+  }
+  const code = cleanCode($('#code').value);
+  if (!code) return void (bad.textContent = 'Le code compte 30 caractères.');
+  try {
+    for (const env of copy.envelopes) {
+      const part = await openPayload(env, copy.contact, code);
+      const box = el('section');
+      $('#out').append(box);
+      await show(env, part, [], box);
+    }
+  } catch {
+    $('#out').replaceChildren();
+    bad.textContent = 'Ce code n’ouvre pas ce fichier. Vérifiez chaque groupe de cinq caractères.';
+  }
+};
+</script></body></html>

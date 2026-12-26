@@ -1,0 +1,35 @@
+import { config } from './config.js';
+import { db } from './db/index.js';
+import { createApp } from './app.js';
+import { adminExists } from './routes/auth.js';
+import { tick } from './services/protocol.js';
+import { getSetting } from './services/settings.js';
+import { safeRequest } from './lib/net.js';
+
+const server = createApp().listen(config.port, config.host, () => {
+  console.log(`\n  ICOD veille sur http://${config.host === '0.0.0.0' ? 'localhost' : config.host}:${config.port}\n`);
+  if (!adminExists()) console.log(config.setupCode ? '  Crée le premier compte avec le code d’installation pour devenir administrateur.' : '  Le premier compte créé deviendra administrateur.');
+});
+
+const watch = () => tick().catch((err) => console.error('[veille]', err));
+watch();
+setInterval(watch, 60_000);
+// Prévient une surveillance extérieure que la veille tourne encore : si l'appel cesse, c'est elle qui alerte.
+setInterval(() => {
+  const url = getSetting('heartbeatUrl');
+  if (url && Date.now() - (getSetting('state.lastTick') || 0) < 300_000) safeRequest(url, { method: 'GET', timeout: 15_000 }).catch((err) => console.error('[surveillance]', err.message));
+}, 300_000);
+
+let stopping = false;
+for (const signal of ['SIGTERM', 'SIGINT'])
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
+    const end = () => {
+      db.close();
+      process.exit(0);
+    };
+    server.close(end);
+    server.closeIdleConnections();
+    setTimeout(end, 5000).unref();
+  });
