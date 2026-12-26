@@ -283,7 +283,8 @@ async function advance(user, now) {
     } else if (now >= t.release) release(user);
     p = protocolOf(user.id);
   }
-  if (p.status === 'released') releaseEnvelopes(user, p, now);
+  // Le déclenchement vient peut-être d'avoir lieu, une milliseconde après `now` : les enveloppes immédiates partent avec lui.
+  if (p.status === 'released') releaseEnvelopes(user, p, Math.max(now, p.released_at));
 }
 
 onJob(

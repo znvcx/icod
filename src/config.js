@@ -42,6 +42,9 @@ export const config = {
   secret: loadSecret(),
   secureCookies: bool(process.env.SECURE_COOKIES, false),
   trustProxy: process.env.TRUST_PROXY || 'loopback',
+  // Valeurs de départ de deux réglages d'administration : l'installateur (YunoHost…) connaît l'adresse et le choix d'accès.
+  publicUrl: (process.env.PUBLIC_URL || '').replace(/\/+$/, ''),
+  openRegistration: bool(process.env.ALLOW_REGISTRATION, true),
   setupCode: process.env.SETUP_CODE || '',
   basePath: '/' + (process.env.BASE_PATH || '').replace(/^\/+|\/+$/g, ''),
   // Canal « essai » : garde les messages en mémoire au lieu de les envoyer (tests et démonstration).

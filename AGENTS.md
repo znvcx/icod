@@ -17,6 +17,9 @@ Veilleur numérique auto-hébergé. Priorités, dans l'ordre : ne jamais déclen
 - **Un membre n'atteint jamais les données d'un autre** : toute requête filtre par `user_id`. Toute adresse saisie par un membre passe par `safeRequest`.
 - Toute écriture exige l'en-tête `x-icod`. Pas de script dans le HTML (CSP). Toute valeur affichée passe par `esc()`. Aucune ressource externe.
 
+## Publier
+`node scripts/changelog.mjs --release X.Y.Z`, `npm version X.Y.Z --no-git-tag-version`, commit `chore: release vX.Y.Z`, étiquette `vX.Y.Z`, version GitHub. Ensuite, dans `icod_ynh` : adresse, `sha256` et `version = "X.Y.Z~ynh1"` du `manifest.toml`. Le paquet attend la ligne « ICOD veille sur » au démarrage.
+
 ## Écriture et design
 - Français, phrases courtes, pas d'emoji ni de tiret cadratin. « Tu » pour le membre, « vous » pour ses proches, qui lisent peut-être dans un moment difficile.
 - Le ciel est la seule grande image : le soleil mesure le temps restant. Le jaune est réservé au soleil et à l'action principale. Regarder tout changement à 390 et 1360 px, en clair et en sombre.

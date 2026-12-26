@@ -50,6 +50,12 @@ npm start
 
 L'application est sur http://127.0.0.1:3400. Le premier compte créé devient administrateur. Pour l'ouvrir sur Internet, place-la derrière un proxy HTTPS, copie `.env.example` en `.env` et règle au moins `SECURE_COOKIES=true` et `SETUP_CODE`. Le chiffrement du navigateur exige HTTPS, sauf en local.
 
+Sur YunoHost, le paquet [icod_ynh](https://github.com/znvcx/icod_ynh) fait tout :
+
+```bash
+sudo yunohost app install https://github.com/znvcx/icod_ynh
+```
+
 Avec Docker : `cp compose.example.yaml compose.yaml`, puis `docker compose up -d`.
 
 Pour essayer sans rien configurer : `npm run demo`, puis http://127.0.0.1:3401. Le bouton « avancer d'un jour » montre tout le déroulé en une minute.

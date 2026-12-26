@@ -79,6 +79,25 @@ test('déroulé complet : rappels, déclenchement, ouverture, enveloppe différ�
   assert.equal(phase(a), 'waiting');
 });
 
+test('les enveloppes immédiates partent dans le premier e-mail, même si l’horloge avance pendant le déclenchement', async (t) => {
+  clear();
+  const a = await member('horloge@exemple.org');
+  await a.channel();
+  const mia = await a.contact('Mia');
+  await a.envelope({ title: 'Lettre', body: 'Bonjour' }, [mia]);
+  await a.ok('POST', '/me/protocol/start');
+  const real = Date.now;
+  let extra = 0;
+  t.mock.method(Date, 'now', () => real() + extra++);
+  await skip(a.id, 24 * 8);
+  for (let i = 0; i < 3; i++) await skip(a.id, 25);
+  await runJobs();
+  t.mock.restoreAll();
+  assert.equal(phase(a), 'released');
+  assert.equal(mails('mia@exemple.org').length, 1);
+  assert.equal(JSON.parse(mails('mia@exemple.org')[0].attachments[0].data).envelopes.length, 1);
+});
+
 test('le lien d’un rappel ne valide rien à la lecture, et ne sert qu’une fois', async () => {
   clear();
   const a = await member('lien@exemple.org');

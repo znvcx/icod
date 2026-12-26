@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1",
+    "date": "2026-12-26",
+    "changes": [
+      "ICOD s’installe sur YunoHost, et l’adresse publique peut venir de l’installation.",
+      "Au déclenchement, les enveloppes immédiates partent toujours dans le premier e-mail."
+    ]
+  },
+  {
     "version": "0.1.0",
     "date": "2026-12-26",
     "changes": [

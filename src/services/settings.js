@@ -1,5 +1,6 @@
 // Réglages de l'instance : un schéma typé unique, dont le panneau d'administration tire ses champs.
 // Seuls les écarts aux valeurs par défaut sont enregistrés. Ajouter un réglage = une ligne ici.
+import { config } from '../config.js';
 import { q, tx } from '../db/index.js';
 import { HttpError, jsonParse, cleanText } from '../lib/util.js';
 
@@ -14,8 +15,8 @@ const S = (group, type, def, label, help = '', extra = {}) => ({ group, type, de
 export const SCHEMA = {
   instanceName: S('identity', 'text', 'ICOD', 'Nom de l’instance', '', { max: 40, required: true, public: true }),
   announcement: S('identity', 'textarea', '', 'Annonce', 'Affichée en haut de l’application. Vide : rien.', { max: 300, public: true }),
-  publicUrl: S('identity', 'url', '', 'Adresse publique', 'Utilisée dans les liens des messages. Exemple : https://veille.exemple.org', { max: 200 }),
-  registration: S('access', 'select', 'open', 'Inscriptions', '', { options: { open: 'Ouvertes à tous', code: 'Avec un code d’invitation', closed: 'Fermées' }, public: true }),
+  publicUrl: S('identity', 'url', config.publicUrl, 'Adresse publique', 'Utilisée dans les liens des messages. Exemple : https://veille.exemple.org', { max: 200 }),
+  registration: S('access', 'select', config.openRegistration ? 'open' : 'closed', 'Inscriptions', '', { options: { open: 'Ouvertes à tous', code: 'Avec un code d’invitation', closed: 'Fermées' }, public: true }),
   registrationCode: S('access', 'text', '', 'Code d’invitation', 'Demandé si les inscriptions passent par un code.', { max: 80 }),
   sessionDays: S('access', 'number', 30, 'Durée d’une session (jours)', '', { min: 1, max: 365 }),
   minEveryHours: S('watch', 'number', 12, 'Rythme le plus court (heures)', 'Un membre ne peut pas demander un signe de vie plus souvent.', { min: 1, max: 720 }),
@@ -55,14 +56,19 @@ function check(key, v) {
   return text;
 }
 
+// Une valeur égale au défaut n'est pas gardée : elle suivra PUBLIC_URL si l'adresse de l'application change.
+const isDefault = (k, v) => JSON.stringify(v) === JSON.stringify(SCHEMA[k].def);
+
 export function setSettings(values) {
   const next = Object.entries(values).filter(([k]) => Object.hasOwn(SCHEMA, k)).map(([k, v]) => [k, check(k, v)]);
   const after = Object.fromEntries(next);
   if ((after.registration ?? getSetting('registration')) === 'code' && !(after.registrationCode ?? getSetting('registrationCode'))) throw new HttpError(400, 'Choisis un code d’invitation, ou change le mode d’inscription.');
   tx(() => {
-    for (const [k, v] of next) q.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', k, JSON.stringify(v));
+    for (const [k, v] of next)
+      if (isDefault(k, v)) q.run('DELETE FROM settings WHERE key = ?', k);
+      else q.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', k, JSON.stringify(v));
   });
-  for (const [k, v] of next) cache.set(k, v);
+  for (const [k, v] of next) isDefault(k, v) ? cache.delete(k) : cache.set(k, v);
 }
 
 /** Valeur interne de l'application (hors schéma), gardée dans la même table. */
