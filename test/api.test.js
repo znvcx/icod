@@ -2,7 +2,7 @@ import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { member, Client, q, outbox, protocol, skip, close, setSettings, runJobs, c } from './helpers.mjs';
+import { member, Client, base, q, outbox, protocol, skip, close, setSettings, runJobs, c } from './helpers.mjs';
 import { isPrivateIp, assertPublicUrl } from '../src/lib/net.js';
 
 after(close);
@@ -260,6 +260,12 @@ test('un membre n’atteint rien d’un autre', async () => {
   assert.equal((await b.req('GET', '/admin')).status, 403);
   assert.equal((await new Client().req('GET', '/me')).status, 401);
   assert.equal((await a.req('POST', '/me/checkin', {}, { 'x-icod': '' })).status, 403);
+});
+
+test('sans session, le corps volumineux des proches n’est même pas lu', async () => {
+  // Un JSON mal formé donnerait 400 s’il était analysé avant le contrôle de la session.
+  const res = await fetch(`${base}/api/vault/contacts`, { method: 'POST', headers: { 'x-icod': '1', 'content-type': 'application/json' }, body: '{' });
+  assert.equal(res.status, 401);
 });
 
 test('la base ne contient aucun texte en clair, ni de quoi attaquer un mot de passe', async () => {

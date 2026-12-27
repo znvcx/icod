@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-27",
+    "changes": [
+      "Ton instance résiste mieux aux envois abusifs de personnes non connectées."
+    ]
+  },
+  {
     "version": "0.1.5",
     "date": "2026-12-27",
     "changes": [

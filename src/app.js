@@ -71,7 +71,8 @@ export function createApp() {
     res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     next();
   });
-  api.use('/vault/contacts', express.json({ limit: '16mb' })); // un nouveau code rechiffre toutes les enveloppes du proche
+  // Un nouveau code rechiffre toutes les enveloppes du proche. Un corps aussi gros n'est lu qu'après la connexion : le lire bloque aussi la veille.
+  api.use('/vault/contacts', loadUser, requireHeader, requireAuth, express.json({ limit: '16mb' }));
   api.use(express.json({ limit: '1mb' }));
   api.use((req, _res, next) => {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) req.body = {};
