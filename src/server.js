@@ -20,7 +20,13 @@ const watchTimer = setInterval(watch, 60_000);
 // Prévient une surveillance extérieure que la veille tourne encore : si l'appel cesse, c'est elle qui alerte.
 const heartbeatTimer = setInterval(() => {
   const url = getSetting('heartbeatUrl');
-  if (url && Date.now() - (getSetting('state.lastTick') || 0) < 300_000) safeRequest(url, { method: 'GET', timeout: 15_000 }).catch((err) => console.error('[surveillance]', err.message));
+  if (url && Date.now() - (getSetting('state.lastTick') || 0) < 300_000) {
+    safeRequest(url, { method: 'GET', timeout: 15_000 })
+      .then((res) => {
+        if (!res.ok) console.error('[surveillance]', `HTTP ${res.status}`);
+      })
+      .catch((err) => console.error('[surveillance]', err.message));
+  }
 }, 300_000);
 
 let stopping = false;

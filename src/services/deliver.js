@@ -17,7 +17,7 @@ export async function sendVia(channel, message) {
     if (!message.quiet) q.run('UPDATE channels SET ok_at = ?, error = NULL WHERE id = ?', Date.now(), channel.id);
   } catch (err) {
     const text = err instanceof HttpError ? err.message : `Erreur inattendue (${err.code || err.name}).`;
-    if (!(err instanceof HttpError)) console.error('[envoi]', channel.driver, err);
+    if (!(err instanceof HttpError)) console.error('[envoi]', channel.driver, channel.id, err);
     if (!message.quiet) q.run('UPDATE channels SET error = ? WHERE id = ?', text, channel.id);
     throw err instanceof HttpError ? err : new HttpError(502, text);
   }
@@ -99,7 +99,7 @@ async function drain(now) {
     } catch (err) {
       const attempts = job.attempts + 1;
       const why = err instanceof HttpError ? err.message : 'Erreur inattendue.';
-      if (!(err instanceof HttpError)) console.error('[file]', job.kind, err);
+      if (!(err instanceof HttpError)) console.error('[file]', job.kind, id, err);
       if (attempts >= h.max || !payload) {
         q.run('DELETE FROM jobs WHERE id = ?', id);
         h.failed?.(payload, user, why);

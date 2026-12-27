@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-27",
     "changes": [
+      "Les journaux d'erreurs facilitent désormais le diagnostic en cas de panne d'envoi ou de surveillance externe.",
       "L’interface reste plus légère grâce au nettoyage d’anciens styles inutilisés.",
       "La vérification des codes à usage unique de ton compte est désormais mieux encadrée pour rester fiable dans la durée.",
       "Tu peux maintenant joindre des fichiers à une enveloppe en naviguant au clavier.",
