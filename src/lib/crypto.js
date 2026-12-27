@@ -30,7 +30,12 @@ export const randomToken = (bytes = 32) => crypto.randomBytes(bytes).toString('b
 
 /** Empreinte poivrée : sans le secret du serveur, une copie de la base ne permet aucun essai hors ligne. */
 export const verifier = (value, context) => crypto.createHmac('sha256', pepper).update(`${context}\0${value}`).digest('base64url');
-export const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+export function same(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
 
 /** Sel stable pour une adresse inconnue : la réponse ne dit pas si le compte existe. */
 export const fakeSalt = (email) => crypto.createHmac('sha256', pepper).update(`salt\0${email}`).digest().subarray(0, 16).toString('base64url');

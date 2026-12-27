@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'icod-totp-'));
 Object.assign(process.env, { DATA_DIR: dir, APP_SECRET: 'x'.repeat(40) });
-const { newTotpSecret, totpAt, checkTotp } = await import('../src/lib/crypto.js');
+const { newTotpSecret, totpAt, checkTotp, same } = await import('../src/lib/crypto.js');
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 test('TOTP : vecteurs RFC 6238 (SHA-1, 6 chiffres), tolérance et anti-rejeu', () => {
@@ -41,5 +41,8 @@ test('TOTP : vecteurs RFC 6238 (SHA-1, 6 chiffres), tolérance et anti-rejeu', (
   assert.equal(checkTotp(rfcSecret, codeOld, 0, now), 0);
   assert.equal(checkTotp(rfcSecret, codeFuture, 0, now), 0);
   assert.equal(checkTotp(rfcSecret, '0000000', 0, now), 0);
+  assert.equal(checkTotp(rfcSecret, '12345é', 0, now), 0);
+  assert.equal(same('123456', '12345é'), false);
+  assert.equal(same('12345é', '12345é'), true);
   assert.equal(checkTotp(rfcSecret, null, 0, now), 0);
 });
