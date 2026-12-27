@@ -43,6 +43,11 @@ export async function forget() {
   state.key = null;
   for (const e of state.me?.envelopes || []) delete e.data;
   for (const k of state.me?.contacts || []) delete k.code;
+  try {
+    sessionStorage.removeItem('icod.ai.ideas');
+  } catch {
+    // rien à faire
+  }
   await idb('readwrite', (s) => s.delete('vault')).catch(() => {});
 }
 /** Repousse le verrouillage à chaque geste ; appelle onLock quand le délai est passé. Retourne une fonction d'arrêt. */

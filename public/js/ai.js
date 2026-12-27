@@ -26,6 +26,38 @@ export function takePendingDraft() {
   return d;
 }
 
+/** Conservation locale des idées d'enveloppes proposées (sessionStorage, jamais envoyées au serveur). */
+const IDEAS_KEY = 'icod.ai.ideas';
+export function getSavedIdeas() {
+  const email = state.me?.user?.email;
+  if (!email) return null;
+  try {
+    const raw = sessionStorage.getItem(IDEAS_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (saved?.for !== email || !Array.isArray(saved.ideas) || !saved.ideas.length) return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+export function saveIdeas(situation, ideas) {
+  const email = state.me?.user?.email;
+  if (!email) return;
+  try {
+    sessionStorage.setItem(IDEAS_KEY, JSON.stringify({ for: email, situation: String(situation || ''), ideas, at: Date.now() }));
+  } catch {
+    // sessionStorage plein ou bloqué : on ignore silencieusement
+  }
+}
+export function clearSavedIdeas() {
+  try {
+    sessionStorage.removeItem(IDEAS_KEY);
+  } catch {
+    // rien à faire
+  }
+}
+
 /** Monte la gestion des moteurs IA dans `box` (page Réglages). */
 export async function mountAiEngines(box) {
   const [providers, { engines: initial }] = await Promise.all([loadProviders(), api.get('/me/ai/engines')]);
