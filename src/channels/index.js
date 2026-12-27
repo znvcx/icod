@@ -6,6 +6,7 @@
  * send(config, message) lève une erreur lisible si l'envoi échoue.
  * message : { to, subject, text, html, short, link, urgent, attachments: [{ name, type, data }] }
  */
+import { validateHeaderValue } from 'node:http';
 import { config } from '../config.js';
 import { HttpError, cleanText, EMAIL } from '../lib/util.js';
 import mailgun from './mailgun.js';
@@ -42,7 +43,15 @@ export function checkConfig(driver, input = {}, previous = {}) {
     if (f.required && !v) throw new HttpError(400, `${f.label} : ce champ est nécessaire.`);
     if (v && /[\r\n]/.test(v)) throw new HttpError(400, `${f.label} : une seule ligne.`);
     if (v && f.type === 'email' && !EMAIL.test(v)) throw new HttpError(400, `${f.label} : adresse invalide.`);
-    if (v && (f.type === 'url' || f.url) && !URL.canParse(v)) throw new HttpError(400, `${f.label} : adresse web invalide.`);
+    if (v && (f.type === 'url' || f.url)) {
+      let u;
+      try { u = new URL(v); } catch {}
+      if (!u || !['http:', 'https:'].includes(u.protocol)) throw new HttpError(400, `${f.label} : adresse web invalide.`);
+    }
+    if (v && f.header) {
+      try { validateHeaderValue('authorization', v); }
+      catch { throw new HttpError(400, `${f.label} : caractères non acceptés.`); }
+    }
     if (v && f.pattern && !new RegExp(f.pattern).test(v)) throw new HttpError(400, `${f.label} : format inattendu.`);
     out[f.key] = v;
   }

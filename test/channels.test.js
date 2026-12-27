@@ -17,7 +17,7 @@ test('checkConfig valide les champs requis, secrets, e-mails, URL et retours à 
   const driver = {
     id: 'test',
     fields: [
-      { key: 'apiKey', label: 'Clé API', type: 'secret', required: true },
+      { key: 'apiKey', label: 'Clé API', type: 'secret', required: true, header: true },
       { key: 'from', label: 'Expéditeur', type: 'email', required: true },
       { key: 'url', label: 'Adresse', type: 'url' },
       { key: 'region', label: 'Région', type: 'select', options: { eu: 'Europe', us: 'US' } },
@@ -37,6 +37,11 @@ test('checkConfig valide les champs requis, secrets, e-mails, URL et retours à 
   assert.throws(() => checkConfig(driver, { from: 'veille@exemple.org' }), /Clé API/);
   assert.throws(() => checkConfig(driver, { apiKey: 'k', from: 'pas-un-email' }), /adresse invalide/i);
   assert.throws(() => checkConfig(driver, { apiKey: 'k', from: 'a@b.org', url: 'pas une url' }), /adresse web invalide/i);
+  assert.throws(() => checkConfig(driver, { apiKey: 'k', from: 'a@b.org', url: 'ftp://exemple.org' }), /adresse web invalide/i);
+  assert.throws(() => checkConfig(driver, { apiKey: 'k', from: 'a@b.org', url: 'javascript:alert(1)' }), /adresse web invalide/i);
+  assert.throws(() => checkConfig(driver, { apiKey: 'Bearer …', from: 'a@b.org' }), /caractères non acceptés/i);
+  assert.throws(() => checkConfig(driver, { apiKey: 'k€1', from: 'a@b.org' }), /caractères non acceptés/i);
+  assert.equal(checkConfig(driver, { apiKey: 'Custom key="café"', from: 'a@b.org' }).apiKey, 'Custom key="café"');
   assert.throws(() => checkConfig(driver, { apiKey: 'k', from: 'a@b.org', note: 'MAJ!' }), /format inattendu/i);
   assert.throws(() => checkConfig(driver, { apiKey: 'k\nmalicious', from: 'a@b.org' }), /une seule ligne/i);
 });
