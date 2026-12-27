@@ -255,5 +255,10 @@ test('un lien incomplet, ou une adresse qui parle une autre langue, est refusé'
   assert.equal((await a.req('POST', '/links', { link: `${origin}/drive/v3/files/rien#${TOKEN}` })).status, 502);
   setSettings({ allowPrivateUrls: false });
   assert.equal((await a.req('POST', '/links', { link: link() })).status, 400);
-  setSettings({ allowPrivateUrls: true });
+  // Un site cité par l'administrateur passe, sans ouvrir les autres ports de la machine.
+  setSettings({ trustedHosts: '127.0.0.1, exemple.org' });
+  assert.equal((await a.req('POST', '/links', { link: link() })).status, 400);
+  setSettings({ trustedHosts: `exemple.org, ${new URL(origin).host}` });
+  await a.ok('POST', '/links', { link: link() });
+  setSettings({ allowPrivateUrls: true, trustedHosts: '' });
 });

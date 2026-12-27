@@ -12,7 +12,7 @@ import { HttpError } from './util.js';
 
 // Nom et version seulement : rien qui identifie le membre ou son instance.
 const UA = `ICOD/${JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version}`;
-const PRIVATE_MSG = 'Les adresses du réseau local ne sont pas autorisées sur ce serveur.';
+const PRIVATE_MSG = 'Vue de ce serveur, cette adresse mène au réseau local : ICOD la refuse. Si tu fais confiance à ce site, un administrateur peut ajouter son nom dans Administration, Réseau, « Sites locaux de confiance ».';
 const PUBLIC_HTTP_MSG = 'Les adresses publiques doivent utiliser https://.';
 
 const blocked = new net.BlockList();
@@ -36,8 +36,18 @@ export function isPrivateIp(ip) {
   return true;
 }
 
+/**
+ * Réseau interne permis pour cette adresse : partout, ou pour les seuls sites cités par un administrateur.
+ * Un site hébergé sur la même machine qu'ICOD se résout souvent en adresse privée. Le port compte :
+ * citer un site n'ouvre pas les autres services de sa machine.
+ */
+function privateAllowed(url) {
+  if (getSetting('allowPrivateUrls')) return true;
+  return getSetting('trustedHosts').toLowerCase().split(/[\s,;]+/).some((h) => h && h.replace(/^https?:\/\//, '').replace(/\/.*$/, '') === url.host);
+}
+
 /** Valide une URL http(s) dont le domaine ne mène pas au réseau interne. Renvoie l'objet URL. */
-export async function assertPublicUrl(raw, allowPrivate = getSetting('allowPrivateUrls')) {
+export async function assertPublicUrl(raw, allowPrivate) {
   let url;
   try {
     url = new URL(raw);
@@ -45,6 +55,7 @@ export async function assertPublicUrl(raw, allowPrivate = getSetting('allowPriva
     throw new HttpError(400, "Cette adresse n'est pas une URL valide.");
   }
   if (!['http:', 'https:'].includes(url.protocol)) throw new HttpError(400, 'Seules les adresses http et https sont acceptées.');
+  allowPrivate ??= privateAllowed(url);
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (url.protocol === 'http:' && !allowPrivate) {
     if (net.isIP(host) && isPrivateIp(host)) throw new HttpError(400, PRIVATE_MSG);
@@ -81,7 +92,7 @@ function makeLookup(protocol, allowPrivate) {
 
 const isStream = (body) => typeof body?.[Symbol.asyncIterator] === 'function';
 
-function request(url, { method = 'GET', headers = {}, body, signal, allowPrivate = getSetting('allowPrivateUrls') }) {
+function request(url, { method = 'GET', headers = {}, body, signal, allowPrivate = privateAllowed(url) }) {
   const mod = url.protocol === 'https:' ? https : http;
   return new Promise((resolve, reject) => {
     const req = mod.request(url, { method, headers: { 'User-Agent': UA, 'Accept-Encoding': 'gzip, deflate, br', ...headers }, lookup: makeLookup(url.protocol, allowPrivate), signal }, resolve);

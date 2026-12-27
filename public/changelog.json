@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-27",
+    "changes": [
+      "Tu peux relier une application hébergée sur la même machine qu’ICOD : un administrateur ajoute son nom dans les sites locaux de confiance."
+    ]
+  },
+  {
     "version": "0.1.4",
     "date": "2026-12-27",
     "changes": [

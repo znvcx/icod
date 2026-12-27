@@ -5,7 +5,7 @@ import { $, esc, icon, field, input, check, dialog, onSubmit, busy, confirmBox, 
 const POLL = 4000;
 
 const HOW = `<details class="fold"><summary>Comment ça marche</summary><div><ol style="padding-left:1.3em">
-  <li>Dans l’autre application, crée un lien de liaison et colle-le ici. Dans TribuManager, il se trouve dans Administration, puis Transmission.</li>
+  <li>Dans l’autre application, crée un lien de liaison et colle-le ici. Dans <a href="https://tribumanager.com" target="_blank" rel="noopener noreferrer">TribuManager</a>, il se trouve dans Administration, puis Transmission.</li>
   <li>Choisis les proches, le contenu et le délai.</li>
   <li>Fais un essai : tu télécharges le dossier que tes proches recevraient. Eux ne reçoivent rien.</li>
   <li>Après un déclenchement, ICOD attend le délai choisi, puis demande le dossier. Chaque proche choisi reçoit un message et le télécharge sur sa page, avec le code de sa carte.</li>
@@ -55,7 +55,7 @@ export async function mountLinks(box) {
   };
 
   function newLink() {
-    const d = dialog(`<h2>Relier une application</h2><p>Dans l’autre application, crée un lien de liaison, puis colle-le ici en entier. Dans TribuManager : Administration, puis Transmission.</p><form>${field('Lien de liaison', input('link', '', 'required autocomplete="off" spellcheck="false" placeholder="https://…#…"'), 'Il contient un secret. Il est chiffré sur ce serveur et ne se réaffiche jamais.')}<div class="actions"><button class="btn btn-main">Relier</button></div></form>`, 'Relier une application');
+    const d = dialog(`<h2>Relier une application</h2><p>Dans l’autre application, crée un lien de liaison, puis colle-le ici en entier. Dans <a href="https://tribumanager.com" target="_blank" rel="noopener noreferrer">TribuManager</a> : Administration, puis Transmission.</p><form>${field('Lien de liaison', input('link', '', 'required autocomplete="off" spellcheck="false" placeholder="https://…#…"'), 'Il contient un secret. Il est chiffré sur ce serveur et ne se réaffiche jamais.')}<div class="actions"><button class="btn btn-main">Relier</button></div></form>`, 'Relier une application');
     onSubmit($('form', d), async (f) => {
       const { id } = await api.post('/links', { link: f.get('link') });
       await done(d);

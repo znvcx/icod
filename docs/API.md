@@ -57,4 +57,4 @@ const ok = crypto.createHmac('sha256', secret).update(`${t}.${rawBody}`).digest(
 
 ### Réseau local
 
-Home Assistant, n8n ou ntfy sur ton réseau : un administrateur doit activer « Autoriser le réseau local ». Les adresses publiques exigent HTTPS.
+Home Assistant, n8n ou ntfy sur ton réseau : un administrateur doit activer « Autoriser le réseau local », ou citer le site dans « Sites locaux de confiance » pour n'ouvrir que lui. C'est aussi le cas d'un site public hébergé sur la même machine qu'ICOD, qui s'y résout souvent en adresse privée. Les adresses publiques exigent HTTPS.

@@ -31,6 +31,7 @@ export const SCHEMA = {
   maxStorageMb: S('limits', 'number', 200, 'Stockage par membre (Mo)', '', { min: 1, max: 100_000 }),
   maxExportMb: S('limits', 'number', 300, 'Taille d’un export relié (Mo)', 'Export demandé à une application reliée, au déclenchement ou pour un essai.', { min: 1, max: 2000 }),
   allowPrivateUrls: S('network', 'bool', false, 'Autoriser le réseau local', 'Pour joindre Home Assistant, n8n ou ntfy sur ton réseau. À n’activer que si tu connais tous les membres.'),
+  trustedHosts: S('network', 'text', '', 'Sites locaux de confiance', 'Pour un site hébergé sur la même machine qu’ICOD ou sur ton réseau, sans ouvrir tout le réseau local. Noms séparés par des virgules. Exemple : tribumanager.com, maison.local:8123', { max: 1000 }),
   heartbeatUrl: S('network', 'url', '', 'Adresse de surveillance', 'Appelée toutes les cinq minutes tant que la veille tourne (Healthchecks.io, Uptime Kuma). Tu seras prévenu si le serveur s’arrête.', { max: 500 }),
 };
 
