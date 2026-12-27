@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-27",
     "changes": [
+      "L’interface reste plus légère grâce au nettoyage d’anciens styles inutilisés.",
       "La vérification des codes à usage unique de ton compte est désormais mieux encadrée pour rester fiable dans la durée.",
       "Tu peux maintenant joindre des fichiers à une enveloppe en naviguant au clavier.",
       "La veille signale mieux les incidents inattendus et s'arrête plus proprement lors des redémarrages.",
