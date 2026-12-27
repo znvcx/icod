@@ -128,7 +128,7 @@ export function guardianVote(user, contact, hasNews) {
       q.run('UPDATE contacts SET confirmed_at = NULL WHERE user_id = ?', user.id);
       journal(user.id, 'veto', contact.name);
     });
-    toOwner(user, msg.vetoed({ name: user.name, contact: contact.name, next: due, tz: c.tz })).catch(() => {});
+    toOwner(user, msg.vetoed({ name: user.name, contact: contact.name, next: due, tz: c.tz })).catch((err) => console.error('[veille]', err));
     return;
   }
   q.run('UPDATE contacts SET confirmed_at = ? WHERE id = ?', Date.now(), contact.id);
@@ -279,6 +279,6 @@ async function pass() {
 let manual = false;
 /** Demande un passage sans attendre la minute suivante. */
 const kick = () => {
-  if (!manual) setTimeout(() => tick().catch(() => {}), 50).unref();
+  if (!manual) setTimeout(() => tick().catch((err) => console.error('[veille]', err)), 50).unref();
 };
 export const setManual = (v) => (manual = v);

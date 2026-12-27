@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-27",
     "changes": [
+      "La veille signale mieux les incidents inattendus et s'arrête plus proprement lors des redémarrages.",
       "L’horizon de l’écran d’accueil reste fiable même lorsque les repères de ton déroulé se confondent.",
       "Tes réglages de code PIN et la gestion de tes enveloppes sont mieux vérifiés avant d'être enregistrés.",
       "Petites améliorations en coulisses pour la maintenance automatique et les tests des canaux d’envoi."

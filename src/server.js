@@ -16,9 +16,9 @@ initJobs();
 startCleanup();
 const watch = () => tick().catch((err) => console.error('[veille]', err));
 watch();
-setInterval(watch, 60_000);
+const watchTimer = setInterval(watch, 60_000);
 // Prévient une surveillance extérieure que la veille tourne encore : si l'appel cesse, c'est elle qui alerte.
-setInterval(() => {
+const heartbeatTimer = setInterval(() => {
   const url = getSetting('heartbeatUrl');
   if (url && Date.now() - (getSetting('state.lastTick') || 0) < 300_000) safeRequest(url, { method: 'GET', timeout: 15_000 }).catch((err) => console.error('[surveillance]', err.message));
 }, 300_000);
@@ -28,6 +28,8 @@ for (const signal of ['SIGTERM', 'SIGINT'])
   process.on(signal, () => {
     if (stopping) return;
     stopping = true;
+    clearInterval(watchTimer);
+    clearInterval(heartbeatTimer);
     const end = () => {
       db.close();
       process.exit(0);
