@@ -94,6 +94,36 @@
     "focus": "Compare le README et les commentaires importants au code réel : commandes d'installation, variables d'environnement, scripts, comportements décrits. Corrige ce qui est faux ou obsolète."
   },
   {
+    "id": "crypto-invariants",
+    "area": "sécurité",
+    "title": "Cryptographie, format icod/1 et ouvreuse hors ligne",
+    "scope": "fix",
+    "sensitive": true,
+    "focus": "Examine public/js/crypto.js, src/lib/crypto.js, scripts/offline.html et test/crypto.test.js : vérifie qu'aucune donnée confidentielle ne part en clair, que le format chiffré icod/1 reste rétrocompatible et que docs/ouvreuse.html reste synchronisé (npm run build:offline après toute modification de crypto.js ou offline.html)."
+  },
+  {
+    "id": "protocole-veille",
+    "area": "métier",
+    "title": "Déroulé de veille, file d'attente et détresse",
+    "scope": "fix",
+    "sensitive": true,
+    "focus": "Examine src/services/protocol.js, src/services/protocol-config.js, src/services/deliver.js et src/services/events.js : vérifie qu'aucun déclenchement ne part sans chaque rappel envoyé un par délai, que le signe de vie annule tout (dont les confirmations de confiance), que le code de détresse ne laisse aucune trace visible et que la file d'attente gère proprement les erreurs et les reprises."
+  },
+  {
+    "id": "canaux",
+    "area": "métier",
+    "title": "Pilotes d'envoi et protection SSRF",
+    "scope": "fix",
+    "focus": "Examine src/channels/*.js et src/lib/net.js : vérifie la validation des configurations (URL http/https uniquement, en-têtes, formats), le passage systématique par safeRequest, les délais d'attente et les messages d'erreur lisibles sans fuite de secrets."
+  },
+  {
+    "id": "vues-parcours",
+    "area": "interface",
+    "title": "Vues front, thème clair/sombre et parcours utilisateur",
+    "scope": "fix",
+    "focus": "Examine public/js/views/*.js, public/js/ui.js, public/js/sky.js, public/css/app.css et scripts/parcours.mjs : vérifie l'échappement esc() de toute donnée affichée, l'accessibilité clavier, le contraste en sombre et en clair (--light), le rendu mobile/bureau et l'absence de ressources externes."
+  },
+  {
     "id": "audit-architecture",
     "area": "méta",
     "title": "Audit d'architecture",

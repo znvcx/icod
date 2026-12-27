@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-27",
+    "changes": [
+      "Petites améliorations en coulisses pour la maintenance automatique et les tests des canaux d’envoi."
+    ]
+  },
+  {
     "version": "0.1.2",
     "date": "2026-12-27",
     "changes": [
