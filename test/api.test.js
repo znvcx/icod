@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { member, Client, q, outbox, protocol, skip, close, setSettings, runJobs, c } from './helpers.mjs';
+import { isPrivateIp, assertPublicUrl } from '../src/lib/net.js';
 
 after(close);
 const mails = (to) => outbox.filter((m) => m.to === to);
@@ -357,4 +358,25 @@ test('suppression du compte : plus aucune trace', async () => {
   assert.equal((await a.req('DELETE', '/me', { auth: c.b64(c.randomBytes(32)) })).status, 403);
   await a.ok('DELETE', '/me', { auth: a.keys.auth });
   for (const t of ['contacts', 'envelopes', 'channels', 'journal', 'protocols']) assert.equal(q.one(`SELECT COUNT(*) n FROM ${t} WHERE user_id = ?`, a.id).n, 0, t);
+});
+
+test('protection SSRF : adresses privées, IPv6 encapsulées et protocoles refusés', async () => {
+  for (const ip of ['127.0.0.1', '10.0.0.1', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', '::', '::ffff:127.0.0.1', '::ffff:10.0.0.1', 'fc00::1', 'fe80::1', '64:ff9b::127.0.0.1', '']) {
+    assert.equal(isPrivateIp(ip), true, ip);
+  }
+  for (const ip of ['1.1.1.1', '8.8.8.8', '172.15.255.255', '172.32.0.1', '2606:4700:4700::1111']) {
+    assert.equal(isPrivateIp(ip), false, ip);
+  }
+
+  await assert.rejects(assertPublicUrl('pas-une-url', false), /URL valide/);
+  await assert.rejects(assertPublicUrl('ftp://exemple.org/x', false), /http et https/);
+  await assert.rejects(assertPublicUrl('http://1.1.1.1/x', false), /https:\/\//);
+  await assert.rejects(assertPublicUrl('http://1.1.1.1/x', true), /https:\/\//);
+  await assert.rejects(assertPublicUrl('http://127.0.0.1/x', false), /réseau local/);
+  await assert.rejects(assertPublicUrl('https://127.0.0.1/x', false), /réseau local/);
+  await assert.rejects(assertPublicUrl('https://[::1]/x', false), /réseau local/);
+  await assert.rejects(assertPublicUrl('https://[::ffff:127.0.0.1]/x', false), /réseau local/);
+  assert.equal((await assertPublicUrl('https://1.1.1.1/x', false)).hostname, '1.1.1.1');
+  assert.equal((await assertPublicUrl('http://127.0.0.1/x', true)).hostname, '127.0.0.1');
+  assert.equal((await assertPublicUrl('https://127.0.0.1/x', true)).hostname, '127.0.0.1');
 });
