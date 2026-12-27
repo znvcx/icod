@@ -17,6 +17,15 @@ Veilleur numérique auto-hébergé. Priorités, dans l'ordre : ne jamais déclen
 - **Un membre n'atteint jamais les données d'un autre** : toute requête filtre par `user_id`. Toute adresse saisie par un membre passe par `safeRequest`.
 - Toute écriture exige l'en-tête `x-icod`. Pas de script dans le HTML (CSP). Toute valeur affichée passe par `esc()`. Aucune ressource externe.
 
+## Changelog (obligatoire)
+- À chaque commit `feat` ou `fix`, rédige et ajoute automatiquement l'entrée correspondante dans `public/changelog.json`, dans le même commit et sans attendre que l'utilisateur le demande :
+  `node scripts/changelog.mjs "Résumé simple du changement"` puis `git add public/changelog.json`.
+- Tout ajout de fonctionnalité ou modification visible est consigné, même petit. Un seul commit par sujet, une entrée par sujet.
+- Chaque entrée décrit ce que le membre voit, en une phrase courte et claire, sans jargon, sans emoji ni tiret cadratin, à la deuxième personne (« tu », « ton », « tes »).
+- Avant un push, vérifie que `git log origin/main..HEAD` ne contient aucun `feat` ou `fix` sans entrée dans `public/changelog.json`.
+- Le numéro de version est posé à la publication via `node scripts/changelog.mjs --release X.Y.Z` (commit `chore: release vX.Y.Z`).
+- Le contrôle est automatique : `.githooks/commit-msg` refuse un `feat` ou `fix` sans `public/changelog.json`. Activation après un clone : `git config core.hooksPath .githooks`.
+
 ## Publier
 `node scripts/changelog.mjs --release X.Y.Z`, `npm version X.Y.Z --no-git-tag-version`, commit `chore: release vX.Y.Z`, étiquette `vX.Y.Z`, version GitHub. Ensuite, dans `icod_ynh` : adresse, `sha256` et `version = "X.Y.Z~ynh1"` du `manifest.toml`. Le paquet attend la ligne « ICOD veille sur » au démarrage.
 

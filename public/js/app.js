@@ -3,7 +3,7 @@ import { state, refresh, logout, forget, watchIdle, unlocked } from './vault.js'
 import { $, $$, esc, icon, logo, fail } from './ui.js';
 
 const PAGES = { '': 'home', enveloppes: 'envelopes', enveloppe: 'envelope', proches: 'contacts', deroule: 'plan', connexions: 'connections', reglages: 'settings', journal: 'journal', admin: 'admin' };
-const OPEN = { connexion: 'login', inscription: 'login', secours: 'login', vie: 'alive', p: 'portal', securite: 'security' };
+const OPEN = { connexion: 'login', inscription: 'login', secours: 'login', vie: 'alive', p: 'portal', securite: 'security', changelog: 'changelog' };
 const NAV = [['', 'disc', 'Aujourd’hui'], ['enveloppes', 'mail', 'Enveloppes'], ['proches', 'users', 'Proches'], ['deroule', 'path', 'Déroulé'], ['connexions', 'plug', 'Connexions']];
 
 const shell = (page) => {
@@ -13,7 +13,7 @@ const shell = (page) => {
   <header class="top"><a class="brand" href="#/">${logo}${esc(state.about.instanceName)}</a>
     <nav class="nav" aria-label="Navigation principale">${NAV.map(([k, i, l]) => `<a href="#/${k}" ${k === group ? 'aria-current="page"' : ''}>${icon(i)}${l}</a>`).join('')}</nav>
     <details class="menu"><summary aria-label="Menu du compte">${icon('user')}</summary><div class="menu-pop">
-      <a href="#/reglages">${icon('gear')}Réglages</a><a href="#/journal">${icon('book')}Journal</a><a href="#/securite">${icon('shield')}Comment c’est protégé</a>
+      <a href="#/reglages">${icon('gear')}Réglages</a><a href="#/journal">${icon('book')}Journal</a><a href="#/changelog">${icon('spark')}Nouveautés</a><a href="#/securite">${icon('shield')}Comment c’est protégé</a>
       ${user.role === 'admin' ? `<a href="#/admin">${icon('key')}Administration</a>` : ''}<hr>
       <button type="button" data-theme-toggle>${icon('moon')}Thème clair ou sombre</button>${unlocked() ? `<button type="button" data-lock>${icon('lock')}Verrouiller le coffre</button>` : ''}
       <button type="button" data-logout>${icon('out')}Se déconnecter</button></div></details></header><main id="main"></main>`;
@@ -38,7 +38,7 @@ export async function initApp(app = $('#app')) {
       let name = Object.hasOwn(OPEN, page) ? OPEN[page] : Object.hasOwn(PAGES, page) ? PAGES[page] : null;
       if (!name) return void location.replace('#/');
       let root = app;
-      if (Object.hasOwn(PAGES, page) || (page === 'securite' && state.me)) {
+      if (Object.hasOwn(PAGES, page) || ((page === 'securite' || page === 'changelog') && state.me)) {
         if (!state.me) name = 'landing';
         else {
           await refresh();
