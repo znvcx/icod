@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-27",
     "changes": [
+      "La navigation au clavier reste bien visible sur les écrans de connexion et d'ouverture, même en thème clair.",
       "La configuration de tes canaux de notification vérifie maintenant plus tôt les adresses web et les clés saisies.",
       "Ta veille réagit de façon plus fiable quand tu la mets en pause, l'arrêtes ou donnes signe de vie, sans laisser de traces indésirables.",
       "La vérification des codes à usage unique gère plus proprement les saisies inattendues.",

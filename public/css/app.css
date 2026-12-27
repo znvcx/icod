@@ -170,7 +170,7 @@ a.row:hover { background: color-mix(in srgb, var(--sunk) 55%, transparent); }
 .alive { min-height: 58px; padding: 0 28px; font-size: 1.12rem; border-color: var(--lite); background: var(--lite); color: #04121b; box-shadow: 0 0 28px -14px var(--lite); }
 .alive .i { width: 1.45em; height: 1.45em; }
 .alive:hover { border-color: var(--lite); background: color-mix(in srgb, var(--lite) 80%, #fff); box-shadow: 0 0 34px -8px var(--lite); }
-.sky :focus-visible { outline-color: #fff; }
+.sky :focus-visible { outline-color: #fff; } .gate-card :focus-visible { outline-color: var(--link); }
 
 .steps { list-style: none; margin: 0; padding: 0; }
 .steps li { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 14px; padding-bottom: 20px; }
