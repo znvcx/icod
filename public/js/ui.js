@@ -47,6 +47,7 @@ const P = {
   file: '<path d="M6 3h8l4.500 4.500V21H6zM14 3v5h4.500"/>', download: '<path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M4.500 20h15"/>', out: '<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
   pause: '<path d="M9 5v14M15 5v14"/>', play: '<path d="M7 4.500 19 12 7 19.500z"/>', alert: '<path d="M12 4 2.500 20h19zM12 10v4.500M12 17.300h.01"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
   bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 21h4"/>', bolt: '<path d="M13 3 5 13.500h6L10.500 21 19 10.500h-6z"/>', moon: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
+  spark: '<path d="M12 3.5 14.2 9.8 20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/>',
 };
 export const icon = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 export const logo = `<svg class="logo" viewBox="0 0 40 28" aria-hidden="true"><path class="logo-ring" d="M13.200 16.600a8.500 8.500 0 1 1 13.600 0"/><path class="logo-fold" d="M2.500 16.500 20 25.500l17.500-9"/></svg>`;

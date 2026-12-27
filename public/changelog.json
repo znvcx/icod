@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-27",
     "changes": [
+      "Tu peux maintenant connecter ton propre moteur IA (ou un serveur local) dans les réglages pour trouver des idées d’enveloppes, les rédiger et ajuster ton déroulé.",
       "L’application est plus solide : les sauvegardes imbriquées s’annulent proprement, le serveur et le conteneur sont mieux vérifiés avant chaque mise à jour.",
       "La navigation au clavier reste bien visible sur les écrans de connexion et d'ouverture, même en thème clair.",
       "La configuration de tes canaux de notification vérifie maintenant plus tôt les adresses web et les clés saisies.",

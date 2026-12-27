@@ -10,6 +10,7 @@ import { registerAutomationJob } from './services/events.js';
 import { registerContactJob } from './services/protocol.js';
 import { router as auth } from './routes/auth.js';
 import { router as me } from './routes/me.js';
+import { router as ai } from './routes/ai.js';
 import { router as protocolRoutes } from './routes/protocol.js';
 import { router as vault } from './routes/vault.js';
 import { router as connections } from './routes/connections.js';
@@ -79,6 +80,7 @@ export function createApp() {
   api.use('/auth', auth);
   api.use('/portal', portal);
   api.use(requireAuth);
+  api.use('/me/ai', ai);
   api.use('/me', me, protocolRoutes);
   api.use('/vault', vault);
   api.use('/connections', connections);

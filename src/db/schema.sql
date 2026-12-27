@@ -154,3 +154,21 @@ CREATE TABLE IF NOT EXISTS journal (
   detail TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS journal_user ON journal(user_id, id);
+
+-- Moteurs IA personnels (clé chiffrée côté serveur, jamais renvoyée au navigateur).
+CREATE TABLE IF NOT EXISTS ai_engines (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  label TEXT,
+  api_key_e TEXT,
+  key_hint TEXT,
+  base_url TEXT,
+  is_default INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'ok',
+  last_error TEXT,
+  last_error_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ai_engines_user ON ai_engines(user_id);

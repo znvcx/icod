@@ -5,6 +5,7 @@ import { sessionHash, revokeOtherSessions, destroySession, rateLimit } from '../
 import { HttpError, needEmail, needBlob, needSecret, oneLine, jsonParse } from '../lib/util.js';
 import { getSetting } from '../services/settings.js';
 import * as protocol from '../services/protocol.js';
+import { engineCount } from '../services/ai.js';
 import { emit, eventLabel } from '../services/events.js';
 import { confirmPassword, authHash, needSalt, vaultOf, pinHash } from '../services/accounts.js';
 
@@ -47,6 +48,7 @@ router.get('/', (req, res) => {
       files: filesByEnv.get(e.id) || [],
     })),
     storage: { used, max: getSetting('maxStorageMb') * 1048576 },
+    ai: { count: engineCount(u.id) },
   });
 });
 
