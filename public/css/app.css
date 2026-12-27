@@ -42,7 +42,8 @@ b, strong { font-weight: 650; }
 [hidden] { display: none !important; }
 
 /* ------------------------------------------------ boutons et champs */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 46px; padding: .55em 1.15em; border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: var(--ink); font: 600 1rem/1.2 var(--text); text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s, box-shadow .2s; }
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 46px; padding: .55em 1.15em; border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: var(--ink); font: 600 1rem/1.2 var(--text); text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s, box-shadow .2s; }
+.btn:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: 3px; }
 .btn:hover { border-color: var(--ice); }
 .btn:active { translate: 0 1px; }
 .btn-main { background: var(--ice); border-color: var(--ice); color: var(--on-ice); }

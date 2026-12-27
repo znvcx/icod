@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-27",
     "changes": [
+      "Tu peux maintenant joindre des fichiers à une enveloppe en naviguant au clavier.",
       "La veille signale mieux les incidents inattendus et s'arrête plus proprement lors des redémarrages.",
       "L’horizon de l’écran d’accueil reste fiable même lorsque les repères de ton déroulé se confondent.",
       "Tes réglages de code PIN et la gestion de tes enveloppes sont mieux vérifiés avant d'être enregistrés.",
