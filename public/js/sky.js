@@ -132,8 +132,8 @@ export function mountSky(el) {
 
 /** Position du disque d'après le déroulé réel. */
 export function skyFrom(tl, phase, now = Date.now()) {
-  const night = (x) => 1 + Math.min(1, Math.max(0, (x - tl.due) / (tl.release - tl.due)));
-  const t = phase === 'released' ? 2 : now <= tl.due ? Math.max(0, (now - tl.checkin) / (tl.due - tl.checkin)) : night(now);
+  const night = (x) => (tl.release > tl.due ? 1 + Math.min(1, Math.max(0, (x - tl.due) / (tl.release - tl.due))) : 2);
+  const t = phase === 'released' ? 2 : now <= tl.due ? (tl.due > tl.checkin ? Math.max(0, (now - tl.checkin) / (tl.due - tl.checkin)) : 1) : night(now);
   return {
     t, scene: phase === 'released' ? 'night' : phase === 'alert' ? 'night' : t > 1 ? 'dusk' : t > 0.72 ? 'gold' : 'day',
     // Le premier rappel part à l'échéance : son repère est légèrement décalé pour rester lisible.
