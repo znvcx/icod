@@ -17,6 +17,22 @@ router.get('/', (req, res) => {
   const p = protocol.protocolOf(u.id);
   const c = protocol.configOf(p);
   const envelopes = q.all('SELECT * FROM envelopes WHERE user_id = ? ORDER BY delay_hours, created_at', u.id);
+  const recipientsByEnv = new Map();
+  for (const r of q.all('SELECT r.envelope_id, r.contact_id id, r.opened_at openedAt FROM recipients r JOIN envelopes e ON e.id = r.envelope_id WHERE e.user_id = ? ORDER BY r.rowid', u.id)) {
+    let list = recipientsByEnv.get(r.envelope_id);
+    if (!list) recipientsByEnv.set(r.envelope_id, (list = []));
+    list.push({ id: r.id, openedAt: r.openedAt });
+  }
+  const filesByEnv = new Map();
+  let used = 0;
+  for (const f of q.all('SELECT id, envelope_id, size FROM files WHERE user_id = ?', u.id)) {
+    used += f.size;
+    if (f.envelope_id) {
+      let list = filesByEnv.get(f.envelope_id);
+      if (!list) filesByEnv.set(f.envelope_id, (list = []));
+      list.push(f.id);
+    }
+  }
   res.json({
     user: { name: u.name, email: u.email, role: u.role, totp: !!u.totp_on, pin: !!u.pin_hash, ...vaultOf(u) },
     protocol: { status: p.status, phase: protocol.phaseOf(p), config: c, pausedUntil: p.paused_until, failing: !!p.fail_since, timeline: p.next_due ? protocol.timeline(p, c) : null },
@@ -28,10 +44,10 @@ router.get('/', (req, res) => {
     envelopes: envelopes.map((e) => ({
       id: e.id, revision: e.revision, delayHours: e.delay_hours, quorum: e.quorum, releasedAt: e.released_at, updatedAt: e.updated_at,
       content: decrypt(e.content_e, `envelope/${e.id}`), ownerKey: decrypt(e.owner_key_e, `envelope/${e.id}`),
-      recipients: q.all('SELECT contact_id id, opened_at openedAt FROM recipients WHERE envelope_id = ? ORDER BY rowid', e.id),
-      files: q.all('SELECT id FROM files WHERE envelope_id = ?', e.id).map((f) => f.id),
+      recipients: recipientsByEnv.get(e.id) || [],
+      files: filesByEnv.get(e.id) || [],
     })),
-    storage: { used: q.one('SELECT COALESCE(SUM(size), 0) n FROM files WHERE user_id = ?', u.id).n, max: getSetting('maxStorageMb') * 1048576 },
+    storage: { used, max: getSetting('maxStorageMb') * 1048576 },
   });
 });
 

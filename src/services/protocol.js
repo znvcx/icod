@@ -105,9 +105,10 @@ export function phaseOf(p) {
 // ---------------------------------------------------------------- actions de la personne
 
 export function readiness(userId) {
+  const channels = channelsOf(userId);
   return {
-    channel: channelsOf(userId).length > 0,
-    reach: channelsOf(userId).some((c) => kindOf(c) !== 'self'),
+    channel: channels.length > 0,
+    reach: channels.some((c) => kindOf(c) !== 'self'),
     contact: !!q.one('SELECT 1 FROM contacts WHERE user_id = ?', userId),
     envelope: !!q.one('SELECT 1 FROM recipients r JOIN envelopes e ON e.id = r.envelope_id WHERE e.user_id = ?', userId),
     tuned: protocolOf(userId).config !== '{}',
