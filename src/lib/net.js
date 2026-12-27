@@ -6,7 +6,7 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import zlib from 'node:zlib';
-import { pipeline } from 'node:stream';
+import { pipeline, Readable } from 'node:stream';
 import { getSetting } from '../services/settings.js';
 import { HttpError } from './util.js';
 
@@ -79,12 +79,15 @@ function makeLookup(protocol, allowPrivate) {
   };
 }
 
+const isStream = (body) => typeof body?.[Symbol.asyncIterator] === 'function';
+
 function request(url, { method = 'GET', headers = {}, body, signal, allowPrivate = getSetting('allowPrivateUrls') }) {
   const mod = url.protocol === 'https:' ? https : http;
   return new Promise((resolve, reject) => {
     const req = mod.request(url, { method, headers: { 'User-Agent': UA, 'Accept-Encoding': 'gzip, deflate, br', ...headers }, lookup: makeLookup(url.protocol, allowPrivate), signal }, resolve);
     req.on('error', reject);
-    req.end(body);
+    if (isStream(body)) pipeline(Readable.from(body), req, (err) => err && reject(err));
+    else req.end(body);
   });
 }
 
@@ -130,7 +133,8 @@ async function readCapped(res, max, truncate = false) {
 export async function safeRequest(raw, { method = 'POST', headers = {}, body, timeout = 90_000, maxBytes = 2 * 1024 * 1024 } = {}) {
   const signal = AbortSignal.timeout(timeout);
   const target = await assertPublicUrl(String(raw));
-  const length = body === undefined ? {} : { 'Content-Length': Buffer.byteLength(body) };
+  // Un corps envoyé au fil de l'eau annonce lui-même sa taille.
+  const length = body === undefined || isStream(body) ? {} : { 'Content-Length': Buffer.byteLength(body) };
   const res = await request(target, { method, headers: { ...headers, ...length }, body, signal });
   const status = res.statusCode;
   if (status >= 300 && status < 400) {
@@ -142,7 +146,31 @@ export async function safeRequest(raw, { method = 'POST', headers = {}, body, ti
     ok: status >= 200 && status < 300,
     status,
     statusText: res.statusMessage || '',
+    headers: res.headers,
     text: async () => text,
     json: async () => JSON.parse(text),
   };
+}
+
+/** Même protection, pour un gros fichier : le corps est lu au fil de l'eau et s'arrête au-delà de maxBytes. */
+export async function safeDownload(raw, { headers = {}, timeout = 1_800_000, maxBytes } = {}) {
+  const res = await request(await assertPublicUrl(String(raw)), { headers: { ...headers, 'Accept-Encoding': 'identity' }, signal: AbortSignal.timeout(timeout) });
+  if (res.statusCode !== 200) {
+    res.destroy();
+    return { ok: false, status: res.statusCode };
+  }
+  // Une connexion muette ne doit pas bloquer les transferts suivants.
+  res.setTimeout(60_000, () => res.destroy(new Error('connexion interrompue')));
+  async function* body() {
+    let size = 0;
+    for await (const chunk of res) {
+      size += chunk.length;
+      if (size > maxBytes) {
+        res.destroy();
+        throw new HttpError(413, 'L’export dépasse la taille autorisée sur ce serveur.');
+      }
+      yield chunk;
+    }
+  }
+  return { ok: true, status: 200, body: body() };
 }

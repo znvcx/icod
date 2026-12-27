@@ -23,6 +23,7 @@
 - **Une copie de secours** jointe aux messages, chiffrée, lisible hors ligne avec l'[ouvreuse](docs/ouvreuse.html) même si le serveur a disparu.
 - **La pause, la répétition générale, la fausse alerte** : tu peux partir en voyage, tester sans risque, et revenir.
 - **Tes propres canaux** : Mailgun, Resend, Brevo, SMTP, SMS (Twilio), ntfy, Telegram, Discord, Slack, Mattermost, webhook.
+- **Les dossiers de tes autres applications** : après un déclenchement, ICOD leur demande un export lisible et le remet aux proches choisis, sur leur page, dans Google Drive ou en WebDAV. Protocole ouvert : [docs/TRANSMISSION.md](docs/TRANSMISSION.md).
 - **Des automatisations et une API** : n8n, Home Assistant, Zapier, un raccourci de téléphone. Voir [docs/API.md](docs/API.md).
 
 ## Sécurité, en bref

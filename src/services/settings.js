@@ -29,6 +29,7 @@ export const SCHEMA = {
   maxEnvelopes: S('limits', 'number', 50, 'Enveloppes par membre', '', { min: 1, max: 1000 }),
   maxFileMb: S('limits', 'number', 15, 'Taille d’une pièce jointe (Mo)', '', { min: 1, max: 100, public: true }),
   maxStorageMb: S('limits', 'number', 200, 'Stockage par membre (Mo)', '', { min: 1, max: 100_000 }),
+  maxExportMb: S('limits', 'number', 300, 'Taille d’un export relié (Mo)', 'Export demandé à une application reliée, au déclenchement ou pour un essai.', { min: 1, max: 2000 }),
   allowPrivateUrls: S('network', 'bool', false, 'Autoriser le réseau local', 'Pour joindre Home Assistant, n8n ou ntfy sur ton réseau. À n’activer que si tu connais tous les membres.'),
   heartbeatUrl: S('network', 'url', '', 'Adresse de surveillance', 'Appelée toutes les cinq minutes tant que la veille tourne (Healthchecks.io, Uptime Kuma). Tu seras prévenu si le serveur s’arrête.', { max: 500 }),
 };

@@ -76,7 +76,7 @@ export function enqueue(userId, kind, payload, { at = Date.now(), dedupe = crypt
   q.run('INSERT OR IGNORE INTO jobs (user_id, kind, dedupe, payload_e, release, next_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', userId, kind, dedupe, encryptJson(payload, `job/${dedupe}`), release, at, Date.now());
 }
 /** 1 min, 2, 4… puis toutes les six heures. */
-const backoff = (attempts) => Math.min(60_000 * 2 ** (attempts - 1), 6 * 3_600_000);
+export const backoff = (attempts) => Math.min(60_000 * 2 ** (attempts - 1), 6 * 3_600_000);
 
 let running = null;
 export const runJobs = (now = Date.now()) => (running ??= drain(now).finally(() => (running = null)));

@@ -10,6 +10,7 @@ import { checkin, configOf, protocolOf, guardianVote } from '../services/protoco
 import { emit, journal } from '../services/events.js';
 import { checkPin } from '../services/accounts.js';
 import { sendFile } from '../services/files.js';
+import { exportsFor, readyExport, sendExport } from '../services/exports.js';
 
 export const router = Router();
 router.use((req, _res, next) => {
@@ -65,6 +66,7 @@ router.post('/contact/open', (req, res) => {
   const rows = q.all('SELECT e.*, r.payload_e, r.share_e, r.opened_at FROM envelopes e JOIN recipients r ON r.envelope_id = e.id WHERE r.contact_id = ? AND e.released_at IS NOT NULL ORDER BY e.delay_hours, e.created_at', k.id);
   res.json({
     released: true,
+    exports: exportsFor(k.id),
     later: q.one('SELECT COUNT(*) n FROM envelopes e JOIN recipients r ON r.envelope_id = e.id WHERE r.contact_id = ? AND e.released_at IS NULL', k.id).n,
     envelopes: rows.map((e) => {
       if (!e.opened_at) {
@@ -99,6 +101,13 @@ router.post('/contact/file', (req, res) => {
   const f = q.one('SELECT * FROM files WHERE id = ? AND envelope_id = ?', needUuid(req.body.file), released(k, req.body.envelope).id);
   if (!f) throw new HttpError(404, 'Pièce jointe introuvable.');
   sendFile(res, f);
+});
+/** Un export relié n'est pas chiffré pour le proche : le code prouve seulement que c'est bien lui. */
+router.post('/contact/export', async (req, res) => {
+  const { k, p } = contactOf(req);
+  proven(req, k);
+  if (p.status !== 'released') throw new HttpError(404, 'Ce dossier n’est pas accessible.');
+  await sendExport(res, readyExport(k.id, req.body.export));
 });
 router.post('/contact/vote', (req, res) => {
   const { k, user } = contactOf(req);

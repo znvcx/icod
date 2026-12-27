@@ -72,7 +72,19 @@ export function release({ contact, name, cover, subject, count, link, attachment
 }
 
 export const falseAlarm = ({ contact, name }) =>
-  compose({ subject: `${name} va bien`, paragraphs: [`Bonjour ${contact},`, `${name} vient de donner signe de vie. Le message précédent était une fausse alerte : vous n’avez rien à faire.`, 'Les enveloppes déjà transmises sont de nouveau fermées sur ce site.'] });
+  compose({ subject: `${name} va bien`, paragraphs: [`Bonjour ${contact},`, `${name} vient de donner signe de vie. Le message précédent était une fausse alerte : vous n’avez rien à faire.`, 'Ce qui a déjà été transmis n’est plus accessible sur ce site.'] });
+/** copies : [{ label, url }], les destinations où le dossier se trouve aussi. */
+export const exported = ({ contact, name, label, copies, link }) =>
+  compose({
+    subject: `Un dossier ${de(name)} est prêt pour vous`,
+    paragraphs: [
+      `Bonjour ${contact},`,
+      `${name} a prévu de vous transmettre le contenu de son compte « ${label} ». Le dossier est prêt : il s’ouvre sur un ordinateur, sans mot de passe.`,
+      'Pour le télécharger, ouvrez votre page et saisissez le code de 30 caractères de votre carte.',
+      ...copies.map((c) => `Une copie se trouve aussi ici (${c.label}) :\n${c.url}`),
+    ],
+    button: ['Ouvrir ma page', link],
+  });
 export const duress = ({ contact, name }) =>
   compose({ subject: `${name} a peut-être besoin d’aide`, urgent: true, paragraphs: [`Bonjour ${contact},`, `${name} vient d’utiliser son code de détresse. Ce code veut dire : « je ne suis pas libre de répondre ».`, 'Restez discret. Évitez de l’appeler sans réfléchir, et prévenez la police si la situation vous paraît grave.'] });
 export const invite = ({ contact, name, guardian, link }) =>
@@ -88,4 +100,10 @@ export const invite = ({ contact, name, guardian, link }) =>
   });
 export const vetoed = ({ name, contact, next, tz }) =>
   compose({ subject: `${contact} a donné de tes nouvelles`, paragraphs: [`Bonjour ${name},`, `${contact} a répondu avoir de tes nouvelles. L’envoi est arrêté. Ton prochain signe de vie est attendu ${when(next, tz)}.`], button: ['Ouvrir ICOD', appLink('')] });
+export const linkBroken = ({ name, label, why }) =>
+  compose({
+    subject: `« ${label} » ne pourrait plus être transmis`,
+    paragraphs: [`Bonjour ${name},`, `ICOD vérifie régulièrement que tes transmissions fonctionnent. « ${label} » ne répond plus depuis hier : ${why}`, 'Tes enveloppes ne sont pas touchées. Répare la liaison dans Connexions, sinon ce dossier ne parviendrait pas à tes proches.'],
+    button: ['Ouvrir mes connexions', appLink('connexions')],
+  });
 export const trialMessage = ({ name }) => compose({ subject: 'Essai réussi', paragraphs: [`Bonjour ${name},`, 'Ce canal fonctionne. C’est par ici que tes rappels arriveront.'], button: ['Ouvrir ICOD', appLink('')] });

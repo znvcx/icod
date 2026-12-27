@@ -16,6 +16,7 @@ import { setState } from './settings.js';
 import { channelsOf, kindOf, enqueue, onJob, runJobs, toOwner, toContact } from './deliver.js';
 import { emit, journal } from './events.js';
 import { bundleAttachment } from './bundle.js';
+import { readyExport, runExports, scheduleExports, withdrawExports } from './exports.js';
 import * as msg from './messages.js';
 import { H, defaults, configOf, checkProtocol, atHour, nextDue, protocolOf, guardiansOf, timeline, phaseOf } from './protocol-config.js';
 
@@ -74,6 +75,7 @@ export function checkin(user, source, { duress = false } = {}) {
     if (wasReleased) {
       q.run('UPDATE recipients SET share_e = NULL, opened_at = NULL WHERE envelope_id IN (SELECT id FROM envelopes WHERE user_id = ?)', user.id);
       q.run('UPDATE envelopes SET released_at = NULL WHERE user_id = ?', user.id);
+      withdrawExports(user);
       if (c.notifyReturn) for (const k of q.all('SELECT id FROM contacts WHERE user_id = ? AND notified_at IS NOT NULL', user.id)) enqueue(user.id, 'contact', { contact: k.id, type: 'falseAlarm' });
       q.run('UPDATE contacts SET notified_at = NULL WHERE user_id = ?', user.id);
     }
@@ -182,6 +184,7 @@ function release(user) {
     q.run("UPDATE protocols SET status = 'released', released_at = ? WHERE user_id = ?", now, user.id);
     q.run('DELETE FROM checkin_links WHERE user_id = ? AND created_at < ?', user.id, now - 60 * 24 * H);
     emit(user, 'released');
+    scheduleExports(user, now);
     for (const k of q.all('SELECT id FROM contacts WHERE user_id = ? AND notify = 1', user.id)) enqueue(user.id, 'contact', { contact: k.id, type: 'release' }, { dedupe: `release:${now}:${k.id}:0`, release: true });
   });
 }
@@ -231,7 +234,7 @@ export function registerContactJob() {
   onJob(
     'contact',
     200, // environ sept semaines d'essais
-    async ({ contact: id, type }, user) => {
+    async ({ contact: id, type, export: exportId }, user) => {
       const k = q.one('SELECT * FROM contacts WHERE id = ? AND user_id = ?', id, user.id);
       if (!k) return;
       const p = protocolOf(user.id);
@@ -241,9 +244,9 @@ export function registerContactJob() {
         if (!p.alert_at || p.status !== 'active') return;
         return toContact(user.id, k, msg.guardianAlert({ ...base, until: p.alert_at + c.guardianHours * H }));
       }
-      if (type === 'release') {
+      if (type === 'release' || type === 'exported') {
         if (p.status !== 'released') return;
-        await toContact(user.id, k, releaseMessage(user, k, c, base.link));
+        await toContact(user.id, k, type === 'release' ? releaseMessage(user, k, c, base.link) : exportMessage(base, readyExport(id, exportId)));
         // Un signe de vie arrivé pendant l'envoi : ce proche doit aussi recevoir la fausse alerte.
         if (protocolOf(user.id).status === 'released') q.run('UPDATE contacts SET notified_at = ? WHERE id = ?', Date.now(), id);
         else if (c.notifyReturn) enqueue(user.id, 'contact', { contact: id, type: 'falseAlarm' });
@@ -254,6 +257,7 @@ export function registerContactJob() {
     (p, user, why) => p?.type !== 'duress' && journal(user.id, 'delivery_failed', `${q.one('SELECT name FROM contacts WHERE id = ?', p?.contact ?? '')?.name || 'Proche'} : ${why}`)
   );
 }
+const exportMessage = (base, { label, copies }) => msg.exported({ ...base, label, copies });
 const releaseMessage = (user, k, c, link, rehearsal = false) => {
   const where = rehearsal ? '' : ' AND e.released_at IS NOT NULL';
   const count = q.one(`SELECT COUNT(*) n FROM recipients r JOIN envelopes e ON e.id = r.envelope_id WHERE r.contact_id = ?${where}`, k.id).n;
@@ -290,11 +294,14 @@ async function pass() {
     }
   }
   await runJobs();
+  // Des transferts longs : ils avancent à côté, sans retenir le prochain rappel.
+  const transfers = runExports().catch((err) => console.error('[export]', err));
+  if (manual) await transfers;
   setState('state.lastTick', Date.now());
 }
 let manual = false;
 /** Demande un passage sans attendre la minute suivante. */
-const kick = () => {
+export const kick = () => {
   if (!manual) setTimeout(() => tick().catch((err) => console.error('[veille]', err)), 50).unref();
 };
 export const setManual = (v) => (manual = v);

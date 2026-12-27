@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-27",
+    "changes": [
+      "Tu peux relier une autre application pour que tes proches reçoivent son contenu dans un dossier lisible, sur leur page, dans Google Drive ou sur ton espace WebDAV."
+    ]
+  },
+  {
     "version": "0.1.3",
     "date": "2026-12-27",
     "changes": [

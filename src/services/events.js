@@ -22,6 +22,7 @@ export const EVENTS = {
 const OTHER = {
   started: 'Veille démarrée', stopped: 'Veille arrêtée', veto: 'Un proche a donné de tes nouvelles', confirmed: 'Un proche a confirmé l’absence de nouvelles',
   delivery_failed: 'Envoi abandonné', reminder_failed: 'Rappel impossible à envoyer', automation_failed: 'Automatisation en échec', login: 'Connexion', security: 'Sécurité', shared: 'Un proche a partagé son fragment', tested: 'Un proche a vérifié son code',
+  exported: 'Dossier remis à tes proches', export_failed: 'Transmission en échec', link_failed: 'Transmission à réparer',
 };
 export const eventLabel = (e) => EVENTS[e]?.label || OTHER[e] || e;
 

@@ -5,6 +5,7 @@ Veilleur numérique auto-hébergé. Priorités, dans l'ordre : ne jamais déclen
 ## Organisation
 - `src/services/protocol.js` : le déroulé (rappels, sursis, personnes de confiance, déclenchement). `deliver.js` : envois et file d'attente. `events.js` : journal et automatisations.
 - `src/channels/` : un fichier par service d'envoi. `src/routes/portal.js` : pages sans compte (lien d'un rappel, page d'un proche). `src/routes/v1.js` : API à jeton.
+- `src/services/links.js` et `exports.js` : applications reliées et leurs dossiers. `src/destinations/` : un fichier par lieu de dépôt. Protocole dans `docs/TRANSMISSION.md` : aucune application n'a de traitement particulier dans le code, seule l'aide en cite.
 - `public/js/crypto.js` : toute la cryptographie, pure, partagée avec les tests et l'ouvreuse. `vault.js` : coffre et enregistrements. `sky.js` : l'horizon et son disque. `views/` : une vue par page, `render(root, page, ...args)`, qui peut renvoyer une fonction de nettoyage.
 - `docs/ouvreuse.html` est généré : `npm run build:offline` après toute modification de `crypto.js` ou de `scripts/offline.html`. Un test le vérifie.
 

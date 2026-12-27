@@ -38,6 +38,7 @@ Noms, adresses et numéros des membres et des proches. Dates, déroulé, message
 
 ## Limites assumées
 
+- **Les dossiers des applications reliées ne sont pas scellés.** Contrairement aux enveloppes, ils arrivent lisibles sur le serveur, qui les chiffre au repos avec `APP_SECRET`. Le proche doit prouver son code pour les télécharger, mais l'hébergeur peut les lire, comme le service où une copie est déposée. Rien n'est demandé avant le déclenchement et le délai choisi, sauf un essai, effacé après 24 heures. Le retour du membre efface les dossiers et leurs copies, pas ce qu'un proche a déjà téléchargé.
 - **Le code vient du serveur.** Un serveur compromis peut servir une page piégée qui capte le mot de passe à la prochaine visite. C'est vrai de toute application web chiffrée. La politique CSP bloque les scripts étrangers, pas celui-là.
 - **Le déclenchement dépend du serveur.** Il n'est pas prouvé par la cryptographie : retarder l'ouverture repose sur l'honnêteté de l'hébergeur.
 - **Les copies ne se reprennent pas.** Après une fausse alerte, le site se referme, mais un proche qui a ouvert ou reçu une copie la garde.

@@ -8,12 +8,14 @@ import { loadUser, requireAuth, requireAdmin, requireHeader } from './lib/auth.j
 import { adminExists } from './services/accounts.js';
 import { registerAutomationJob } from './services/events.js';
 import { registerContactJob } from './services/protocol.js';
+import { registerExportJob } from './services/exports.js';
 import { router as auth } from './routes/auth.js';
 import { router as me } from './routes/me.js';
 import { router as ai } from './routes/ai.js';
 import { router as protocolRoutes } from './routes/protocol.js';
 import { router as vault } from './routes/vault.js';
 import { router as connections } from './routes/connections.js';
+import { router as links } from './routes/links.js';
 import { router as portal } from './routes/portal.js';
 import { router as v1 } from './routes/v1.js';
 import { router as admin } from './routes/admin.js';
@@ -49,6 +51,7 @@ const VENDOR = {
 export function initJobs() {
   registerAutomationJob();
   registerContactJob();
+  registerExportJob();
 }
 
 export function createApp() {
@@ -84,6 +87,7 @@ export function createApp() {
   api.use('/me', me, protocolRoutes);
   api.use('/vault', vault);
   api.use('/connections', connections);
+  api.use('/links', links);
   api.use('/admin', requireAdmin, admin);
   api.use((_req, res) => res.status(404).json({ error: 'Route inconnue.' }));
   api.use((err, _req, res, _next) => {

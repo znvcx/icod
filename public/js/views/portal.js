@@ -76,7 +76,11 @@ export async function render(root, _page, token, fromCard = '') {
       if (!content) return `<article class="opened"><h2>Une enveloppe à ouvrir ensemble</h2><p>${esc(info.from)} a voulu que ${env.quorum} personnes soient d’accord pour l’ouvrir. ${missing > 0 ? `Il manque l’accord de ${plural(missing, 'personne')} parmi ${esc(listWords(env.others.filter((o) => !o.share).map((o) => o.name)))}.` : ''}</p>${share || `<p>${icon('check')} Votre accord est donné. Revenez quand les autres auront donné le leur.</p>`}<div class="actions"><button type="button" class="link" data-again>Actualiser</button></div></article>`;
       return `<article class="opened"><h2>${esc(content.title)}</h2><div class="prose">${prose(content.body)}</div>${content.files?.length ? `<ul class="files" style="margin-top:22px">${content.files.map((f, j) => `<li>${icon('file')}<span>${esc(f.name)} <small class="soft">${size(f.size)}</small></span><button type="button" class="btn btn-small" data-file="${i}.${j}">${icon('download')}Télécharger</button></li>`).join('')}</ul>` : ''}${share ? `<div style="margin-top:22px">${share}</div>` : ''}</article>`;
     };
-    frame(`<h1>De la part ${esc(de(info.from))}</h1>${opened.length ? '' : '<p>Aucune enveloppe ne vous est destinée pour l’instant.</p>'}${data.later ? `<p>${plural(data.later, 'autre enveloppe vous sera transmise', 'autres enveloppes vous seront transmises')} plus tard. Vous recevrez un message.</p>` : ''}${opened.map(one).join('')}${opened.some((o) => o.content) ? `<div class="actions no-print"><button type="button" class="btn" data-print>${icon('print')}Imprimer</button></div>` : ''}`);
+    const folder = (x, i) => `<article class="opened"><h2>${esc(x.label)}</h2>${
+      x.status === 'ready' ? `<p>Le contenu de ce compte, prêt à consulter. Téléchargez le dossier sur un ordinateur, faites un clic droit dessus et choisissez « Extraire tout » (sur Mac, un double clic suffit). Ouvrez ensuite le fichier « index.html » : tout s’y lit comme une page web.</p><ul class="files"><li>${icon('file')}<span>${esc(x.name)} <small class="soft">${size(x.size)}</small></span><button type="button" class="btn btn-small" data-folder="${i}">${icon('download')}Télécharger</button></li></ul>${x.copies.map((k) => `<p style="margin-top:14px">Une copie se trouve aussi ici : <a href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">${esc(k.label)}</a></p>`).join('')}`
+      : x.status === 'failed' ? `<p>Ce dossier n’a pas pu être récupéré malgré de nombreux essais. Contactez directement le service « ${esc(x.label)} » pour en demander une copie.</p>`
+      : '<p>Ce dossier est en préparation. Vous recevrez un message dès qu’il sera prêt.</p>'}</article>`;
+    frame(`<h1>De la part ${esc(de(info.from))}</h1>${opened.length || data.exports.length ? '' : '<p>Aucune enveloppe ne vous est destinée pour l’instant.</p>'}${data.later ? `<p>${plural(data.later, 'autre enveloppe vous sera transmise', 'autres enveloppes vous seront transmises')} plus tard. Vous recevrez un message.</p>` : ''}${opened.map(one).join('')}${data.exports.map(folder).join('')}${opened.some((o) => o.content) ? `<div class="actions no-print"><button type="button" class="btn" data-print>${icon('print')}Imprimer</button></div>` : ''}`);
     root.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -85,6 +89,10 @@ export async function render(root, _page, token, fromCard = '') {
         const f = opened[i].content.files[j];
         busy(b, async () => saveAs(await c.openFile(f, await post('file', { proof: secret.proof, envelope: opened[i].env.id, file: f.id }, { raw: true })), f.name));
       }
+      if (b.dataset.folder) busy(b, async () => {
+        const x = data.exports[b.dataset.folder];
+        saveAs(await post('export', { proof: secret.proof, export: x.id }, { raw: true }), x.name);
+      });
       if (b.dataset.share) busy(b, async () => {
         const { env, part } = opened[b.dataset.share];
         await post('share', { proof: secret.proof, envelope: env.id, share: await c.sealShare(part, env) });

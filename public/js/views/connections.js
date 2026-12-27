@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { mountLinks } from '../links.js';
 import { $, $$, esc, icon, field, input, select, check, dialog, onSubmit, busy, confirmBox, toast, relative, copyText, plural, redraw } from '../ui.js';
 
 let data;
@@ -11,6 +12,7 @@ export async function render(root) {
     ${channels.length ? `<ul class="rows">${channels.map((c) => `<li><div class="row"><span class="face">${icon(c.kind === 'email' ? 'mail' : c.kind === 'phone' ? 'users' : 'bell')}</span><span class="row-main"><b>${esc(c.label)}</b><small>${esc(c.name)}${c.kind === 'self' ? ', pour toi seulement' : c.id === firstMail?.id ? ', utilisé en premier pour tes proches' : ''}${c.error ? `<br><span style="color:var(--madder)">${esc(c.error)}</span>` : c.okAt ? `<br>Dernier envoi réussi ${relative(c.okAt)}` : ''}</small></span>
       <span class="row-side">${c.enabled ? (c.error ? '<span class="tag is-bad">En panne</span>' : c.okAt ? '<span class="tag is-ok">Répond</span>' : '<span class="tag is-warn">À essayer</span>') : '<span class="tag">Désactivé</span>'}<button type="button" class="btn btn-small" data-test-channel="${c.id}">Essayer</button><button type="button" class="btn btn-small" data-edit-channel="${c.id}">Modifier</button></span></div></li>`).join('')}</ul>${channels.length === 1 ? `<p class="soft" style="margin-top:14px">Un second canal te protège d’une clé expirée ou d’un service en panne.</p>` : ''}`
       : `<div class="empty"><h2>Aucun canal</h2><p>Relie Mailgun ou un autre service avec ta propre clé. Elle est chiffrée sur le serveur et ne se réaffiche jamais.</p><button type="button" class="btn btn-main" data-new-channel>${icon('plus')}Ajouter un canal</button></div>`}</section>
+    <section class="block" data-links></section>
     <section class="block"><div class="head" style="margin-bottom:16px"><div><h2>Automatisations</h2><p>Quand quelque chose se passe, appelle une adresse : n8n, Home Assistant, Zapier, ton propre script.</p></div>${automations.length ? `<button type="button" class="btn btn-small" data-new-auto>${icon('plus')}Ajouter</button>` : ''}</div>
     ${automations.length ? `<ul class="rows">${automations.map((a) => `<li><div class="row"><span class="face">${icon('bolt')}</span><span class="row-main"><b>${esc(a.label)}</b><small>${esc(a.events.map((e) => events[e]).join(', '))}${a.delayHours ? `, ${plural(a.delayHours, 'heure')} après` : ''}${a.ranAt ? `<br>${esc(a.result)}, ${relative(a.ranAt)}` : ''}</small></span><span class="row-side">${a.enabled ? '' : '<span class="tag">Désactivée</span>'}<button type="button" class="btn btn-small" data-test-auto="${a.id}">Essayer</button><button type="button" class="btn btn-small" data-edit-auto="${a.id}">Modifier</button></span></div></li>`).join('')}</ul>` : `<button type="button" class="btn" data-new-auto>${icon('plus')}Créer une automatisation</button>`}</section>
     <section class="block"><div class="head" style="margin-bottom:16px"><div><h2>Jetons d’API</h2><p>Pour donner signe de vie depuis un raccourci de téléphone, un réveil connecté ou un script.</p></div>${tokens.length ? `<button type="button" class="btn btn-small" data-new-token>${icon('plus')}Créer</button>` : ''}</div>
@@ -38,6 +40,7 @@ export async function render(root) {
     if ('newToken' in d) tokenForm();
     if (d.delToken && (await confirmBox('Révoquer ce jeton ?', 'L’outil qui l’utilise ne pourra plus rien faire ici.', 'Révoquer', true))) busy(b, async () => (await api.del(`/connections/tokens/${d.delToken}`), redraw()));
   });
+  return mountLinks($('[data-links]', root));
 }
 
 function pickDriver() {

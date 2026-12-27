@@ -132,6 +132,76 @@ CREATE TABLE IF NOT EXISTS tokens (
   used_at INTEGER,
   created_at INTEGER NOT NULL
 );
+-- Applications reliées : au déclenchement, chacune prépare un export lisible pour les proches choisis (docs/TRANSMISSION.md).
+CREATE TABLE IF NOT EXISTS links (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  config_e TEXT NOT NULL,         -- adresse, jeton et dernière description donnée par l'application
+  sections TEXT NOT NULL DEFAULT '[]', -- vide : toutes, y compris celles ajoutées plus tard
+  delay_hours INTEGER NOT NULL DEFAULT 48,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  checked_at INTEGER,
+  fail_since INTEGER,
+  alerted INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS links_user ON links(user_id);
+CREATE TABLE IF NOT EXISTS link_contacts (
+  link_id TEXT NOT NULL REFERENCES links(id) ON DELETE CASCADE,
+  contact_id TEXT NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+  PRIMARY KEY (link_id, contact_id)
+);
+-- Où déposer une copie des exports, en plus de la page du proche.
+CREATE TABLE IF NOT EXISTS destinations (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  driver TEXT NOT NULL,
+  label TEXT NOT NULL,
+  config_e TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  checked_at INTEGER,
+  fail_since INTEGER,
+  alerted INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS destinations_user ON destinations(user_id);
+-- released_at vide : un essai, visible du titulaire seul et effacé après un jour.
+CREATE TABLE IF NOT EXISTS exports (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  link_id TEXT NOT NULL REFERENCES links(id) ON DELETE CASCADE,
+  released_at INTEGER,
+  status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'building', 'ready', 'failed')),
+  remote_id TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_at INTEGER NOT NULL,
+  error TEXT,
+  name TEXT,
+  size INTEGER,
+  announced INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS exports_link ON exports(link_id);
+CREATE TABLE IF NOT EXISTS export_parts (
+  export_id TEXT NOT NULL REFERENCES exports(id) ON DELETE CASCADE,
+  n INTEGER NOT NULL,
+  data BLOB NOT NULL,             -- chiffré par le serveur, morceau par morceau
+  PRIMARY KEY (export_id, n)
+);
+CREATE TABLE IF NOT EXISTS export_copies (
+  export_id TEXT NOT NULL REFERENCES exports(id) ON DELETE CASCADE,
+  destination_id TEXT NOT NULL REFERENCES destinations(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'done', 'failed')),
+  ref_e TEXT,
+  url TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_at INTEGER NOT NULL,
+  error TEXT,
+  PRIMARY KEY (export_id, destination_id)
+);
 -- File d'envoi : rien ne se perd si un service ne répond pas.
 CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY,
