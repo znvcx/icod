@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { mountLinks } from '../links.js';
+import { proveIt } from '../vault.js';
 import { $, $$, esc, icon, field, input, select, check, dialog, onSubmit, busy, confirmBox, toast, relative, copyText, plural, redraw } from '../ui.js';
 
 let data;
@@ -114,9 +115,10 @@ function autoForm(a) {
 }
 
 function tokenForm() {
-  const d = dialog(`<h2>Nouveau jeton</h2><form>${field('Utilisé par', input('label', '', 'required maxlength="60" placeholder="Raccourci iPhone"'), 'Ce nom figurera dans ton journal.')}${Object.entries(data.scopes).map(([k, l]) => check('scopes', esc(l), k === 'checkin', { value: k })).join('')}<div class="actions"><button class="btn btn-main">Créer le jeton</button></div></form>`, 'Nouveau jeton');
+  const d = dialog(`<h2>Nouveau jeton</h2><form>${field('Utilisé par', input('label', '', 'required maxlength="60" placeholder="Raccourci iPhone"'), 'Ce nom figurera dans ton journal.')}${Object.entries(data.scopes).map(([k, l]) => check('scopes', esc(l), k === 'checkin', { value: k })).join('')}${field('Mot de passe actuel', input('current', '', 'type="password" required autocomplete="current-password"'))}<div class="actions"><button class="btn btn-main">Créer le jeton</button></div></form>`, 'Nouveau jeton');
   onSubmit($('form', d), async (f) => {
-    const { token } = await api.post('/connections/tokens', { label: f.get('label'), scopes: f.getAll('scopes') });
+    const { token } = await api.post('/connections/tokens', { label: f.get('label'), scopes: f.getAll('scopes'), auth: await proveIt(f.get('current')) });
+    d.close();
     await redraw();
     const r = dialog(`<h2>Copie ce jeton maintenant</h2><p>Il ne s’affichera plus. Le serveur n’en garde qu’une empreinte.</p><p class="sample" style="white-space:normal;overflow-wrap:anywhere">${esc(token)}</p><div class="actions"><button type="button" class="btn btn-main" data-copy>${icon('copy')}Copier</button><button type="button" class="btn" data-close>C’est fait</button></div>`, 'Jeton');
     $('[data-copy]', r).onclick = () => copyText(token, 'Jeton copié');

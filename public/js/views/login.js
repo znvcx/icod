@@ -1,6 +1,6 @@
 import { state, register, login, recover } from '../vault.js';
 import { cleanCode } from '../crypto.js';
-import { $, esc, logo, field, input, onSubmit, passwordFields, samePassword, wireStrength } from '../ui.js';
+import { $, esc, logo, field, input, check, onSubmit, passwordFields, samePassword, wireStrength } from '../ui.js';
 import { recoverySheet } from '../shared.js';
 
 const card = (html, wide = '') => `<div class="sky gate" data-sky="day"><main class="gate-card ${wide}"><a class="brand" href="#/">${logo}${esc(state.about.instanceName)}</a>${html}</main></div>`;
@@ -51,12 +51,12 @@ function signup(root) {
 }
 
 function rescue(root) {
-  root.innerHTML = card(`<h1>Retrouver ton coffre</h1><p>Ton code de secours ouvre le coffre et te laisse choisir un nouveau mot de passe. La double authentification sera désactivée et tes autres appareils déconnectés.</p><form>${field('Adresse e-mail', input('email', '', 'type="email" required autocomplete="username"'))}${field('Code de secours', input('code', '', 'required class="input-code" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-…"'), 'Trente caractères. Les tirets et les majuscules sont facultatifs.')}${passwordFields('Nouveau mot de passe')}
+  root.innerHTML = card(`<h1>Retrouver ton coffre</h1><p>Ton code de secours ouvre le coffre et te laisse choisir un nouveau mot de passe. La double authentification sera désactivée et tes autres appareils déconnectés.</p><form>${field('Adresse e-mail', input('email', '', 'type="email" required autocomplete="username"'))}${field('Code de secours', input('code', '', 'required class="input-code" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-…"'), 'Trente caractères. Les tirets et les majuscules sont facultatifs.')}${passwordFields('Nouveau mot de passe')}${check('revokeTokens', 'Révoquer aussi mes jetons d’API. Les raccourcis et scripts qui les utilisent ne donneront plus signe de vie.')}
     <div class="actions"><button class="btn btn-main">Retrouver mon coffre</button><a href="#/connexion">Annuler</a></div></form>`);
   wireStrength($('form', root));
   onSubmit($('form', root), async (f) => {
     if (!cleanCode(f.get('code'))) throw new Error('Ce code est incomplet : il compte 30 caractères.');
-    await recover({ email: f.get('email'), code: f.get('code'), password: samePassword(f) });
+    await recover({ email: f.get('email'), code: f.get('code'), password: samePassword(f), revokeTokens: f.has('revokeTokens') });
     go('#/');
   });
 }

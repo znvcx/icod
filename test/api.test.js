@@ -318,6 +318,15 @@ test('mot de passe oublié : le code de secours rend le coffre', async () => {
   assert.equal((await a.req('GET', '/me')).status, 401);
   assert.equal((await n.req('POST', '/auth/login', { email: a.email, auth: a.keys.auth })).status, 401);
   await n.ok('POST', '/auth/login', { email: a.email, auth: keys.auth });
+
+  // Les jetons d'API ne tombent que si la récupération le demande.
+  const { token } = await n.ok('POST', '/connections/tokens', { scopes: ['status'], auth: keys.auth });
+  const tool = new Client({ authorization: `Bearer ${token}`, 'x-icod': '' });
+  const finish = { email: a.email, recoveryAuth: rec.auth, salt: c.b64(c.randomBytes(16)), auth: keys.auth, vault: await c.seal(keys.kek, { key }, 'vault') };
+  await n.ok('POST', '/auth/recover/finish', finish);
+  await tool.ok('GET', '/v1/status');
+  await n.ok('POST', '/auth/recover/finish', { ...finish, revokeTokens: true });
+  assert.equal((await tool.req('GET', '/v1/status')).status, 401);
 });
 
 test('adresse inconnue : même forme de réponse, sel stable', async () => {
@@ -332,7 +341,9 @@ test('API : autorisations par jeton, signe de vie, pause', async () => {
   await a.channel();
   await a.contact('Kim');
   await a.ok('POST', '/me/protocol/start');
-  const { token } = await a.ok('POST', '/connections/tokens', { label: 'Téléphone', scopes: ['checkin'] });
+  assert.equal((await a.req('POST', '/connections/tokens', { label: 'Téléphone', scopes: ['checkin'], auth: c.b64(c.randomBytes(32)) })).status, 403);
+  const { token } = await a.ok('POST', '/connections/tokens', { label: 'Téléphone', scopes: ['checkin'], auth: a.keys.auth });
+  assert.ok((await a.ok('GET', '/me/journal')).some((j) => j.event === 'security' && j.detail === 'Jeton d’API créé : Téléphone'));
   const api = new Client({ authorization: `Bearer ${token}`, 'x-icod': '' });
   await skip(a.id, 24 * 8);
   assert.equal(phase(a), 'reminding');
@@ -340,7 +351,7 @@ test('API : autorisations par jeton, signe de vie, pause', async () => {
   assert.equal(phase(a), 'waiting');
   assert.equal((await api.req('GET', '/v1/status')).status, 403);
   assert.equal((await new Client({ authorization: 'Bearer icod_faux' }).req('POST', '/v1/checkin')).status, 401);
-  const full = new Client({ authorization: `Bearer ${(await a.ok('POST', '/connections/tokens', { scopes: ['pause', 'status', 'ask'] })).token}` });
+  const full = new Client({ authorization: `Bearer ${(await a.ok('POST', '/connections/tokens', { scopes: ['pause', 'status', 'ask'], auth: a.keys.auth })).token}` });
   assert.equal((await full.ok('POST', '/v1/pause', { days: 5 })).phase, 'paused');
   await skip(a.id, 24 * 6);
   assert.equal((await full.ok('GET', '/v1/status')).phase, 'waiting');

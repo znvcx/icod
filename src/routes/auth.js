@@ -90,6 +90,8 @@ router.post('/recover/finish', (req, res) => {
     q.run('UPDATE users SET salt = ?, auth_hash = ?, vault_e = ?, totp_on = 0, totp_e = NULL WHERE id = ?', needSalt(req.body.salt), authHash(req.body.auth), encrypt(needBlob(req.body.vault), 'vault'), user.id);
     q.run('DELETE FROM sessions WHERE user_id = ?', user.id);
     emit(user, 'security', 'Mot de passe remplacé avec le code de secours');
+    // Sur demande seulement : un jeton révoqué d'office couperait un signe de vie automatique.
+    if (req.body.revokeTokens === true && q.run('DELETE FROM tokens WHERE user_id = ?', user.id).changes) emit(user, 'security', 'Jetons d’API révoqués');
   });
   createSession(req, res, user.id);
   res.json({ ok: true });

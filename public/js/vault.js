@@ -124,11 +124,11 @@ export async function unlock(password) {
   await keep(await c.importKey(await vaultKeyFrom(k.kek, vault, 'vault')));
   await refresh();
 }
-export async function recover({ email, code, password }) {
+export async function recover({ email, code, password, revokeTokens }) {
   const k = await c.recoveryKeys(code);
   const { recovery } = await api.post('/auth/recover/start', { email, recoveryAuth: k.auth });
   const raw = await vaultKeyFrom(k.kek, recovery, 'vault-recovery');
-  await api.post('/auth/recover/finish', { email, recoveryAuth: k.auth, ...(await wrapPassword(password, raw)) });
+  await api.post('/auth/recover/finish', { email, recoveryAuth: k.auth, revokeTokens, ...(await wrapPassword(password, raw)) });
   state.me = await api.get('/me');
   await keep(await c.importKey(raw));
   await refresh();

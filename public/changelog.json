@@ -1,8 +1,9 @@
 [
   {
     "version": null,
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "changes": [
+      "Tes accès pour les outils externes sont mieux protégés : ton mot de passe est demandé, et tu peux les révoquer en récupérant ton compte.",
       "Ton instance résiste mieux aux envois abusifs de personnes non connectées."
     ]
   },

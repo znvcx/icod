@@ -1,6 +1,9 @@
 // Canaux d'envoi, automatisations et jetons d'API d'un membre ; la logique vit dans src/services/connections.js.
 import { Router } from 'express';
 import { rateLimit } from '../lib/auth.js';
+import { oneLine } from '../lib/util.js';
+import { confirmPassword } from '../services/accounts.js';
+import { emit } from '../services/events.js';
 import { SCOPES, listConnections, createChannel, updateChannel, moveChannelFirst, testChannel, deleteChannel, createAutomation, updateAutomation, testAutomation, deleteAutomation, createToken, deleteToken } from '../services/connections.js';
 
 export const router = Router();
@@ -41,7 +44,13 @@ router.delete('/automations/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-router.post('/tokens', (req, res) => res.status(201).json({ token: createToken(req.user.id, req.body) }));
+// Un jeton survit à la session : le mot de passe est redemandé, et sa création reste au journal.
+router.post('/tokens', (req, res) => {
+  confirmPassword(req);
+  const token = createToken(req.user.id, req.body);
+  emit(req.user, 'security', `Jeton d’API créé : ${oneLine(req.body.label, 60) || 'Sans nom'}`);
+  res.status(201).json({ token });
+});
 router.delete('/tokens/:id', (req, res) => {
   deleteToken(req.user.id, req.params.id);
   res.json({ ok: true });
