@@ -39,7 +39,9 @@ router.put('/protocol', (req, res) => {
 if (config.demo) {
   // Démonstration : avance l'horloge du compte, pour voir le déroulé sans attendre des jours.
   router.post('/demo/skip', async (req, res) => {
-    const ms = Number(req.body.hours) * 3_600_000;
+    const hours = Number(req.body.hours);
+    if (!Number.isFinite(hours)) throw new HttpError(400, 'Durée invalide.');
+    const ms = hours * 3_600_000;
     const p = protocol.protocolOf(req.user.id);
     const back = (v) => (v == null ? null : v - ms);
     q.run('UPDATE protocols SET last_checkin = ?, next_due = ?, sent = ?, alert_at = ?, released_at = ?, paused_until = ? WHERE user_id = ?', back(p.last_checkin), back(p.next_due), JSON.stringify(jsonParse(p.sent, []).map(back)), back(p.alert_at), back(p.released_at), back(p.paused_until), req.user.id);

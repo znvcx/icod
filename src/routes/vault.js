@@ -109,7 +109,7 @@ function saveEnvelope(userId, id, b) {
 function resealAll(req, k) {
   const list = Array.isArray(req.body.envelopes) ? req.body.envelopes : [];
   const mine = q.all('SELECT envelope_id id FROM recipients WHERE contact_id = ?', k.id).map((r) => r.id).sort();
-  if (list.map((e) => e?.id).sort().join() !== mine.join()) throw new HttpError(409, 'Les enveloppes de ce proche ont changé entre-temps. Recharge la page avant de recommencer.');
+  if (list.length !== mine.length || list.map((e) => e?.id).sort().join() !== mine.join()) throw new HttpError(409, 'Les enveloppes de ce proche ont changé entre-temps. Recharge la page avant de recommencer.');
   for (const e of list) saveEnvelope(req.user.id, needUuid(e.id), e);
 }
 router.put('/envelopes/:id', (req, res) => {

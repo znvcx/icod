@@ -165,6 +165,9 @@ test('code de détresse : l’écran répond comme d’habitude, l’alerte part
   const a = await member('pin@exemple.org');
   await a.channel();
   await a.contact('Noe');
+  assert.equal((await a.req('PUT', '/me/pin', { auth: a.keys.auth, pin: 1234, duress: '1234' })).status, 400);
+  assert.equal((await a.req('PUT', '/me/pin', { auth: a.keys.auth, pin: 0 })).status, 400);
+  assert.equal((await a.req('PUT', '/me/pin', { auth: a.keys.auth, pin: [] })).status, 400);
   await a.ok('PUT', '/me/pin', { auth: a.keys.auth, pin: '1234', duress: '9999' });
   const { protocol: p } = await a.ok('GET', '/me');
   await a.ok('PUT', '/me/protocol', { ...p.config, requirePin: true });

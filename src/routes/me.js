@@ -101,7 +101,9 @@ router.post('/totp/disable', (req, res) => {
 
 router.put('/pin', (req, res) => {
   confirmPassword(req);
-  const { pin = '', duress = '' } = req.body;
+  const raw = [req.body.pin, req.body.duress];
+  for (const v of raw) if (v !== undefined && typeof v !== 'string' && typeof v !== 'number') throw new HttpError(400, 'Un code compte de 4 à 8 chiffres.');
+  const [pin, duress] = raw.map((v) => (v === undefined ? '' : String(v)));
   for (const v of [pin, duress]) if (v && !/^\d{4,8}$/.test(v)) throw new HttpError(400, 'Un code compte de 4 à 8 chiffres.');
   if (duress && !pin) throw new HttpError(400, 'Le code de détresse demande aussi un code normal.');
   if (pin && pin === duress) throw new HttpError(400, 'Choisis deux codes différents.');

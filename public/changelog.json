@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-27",
     "changes": [
+      "Tes réglages de code PIN et la gestion de tes enveloppes sont mieux vérifiés avant d'être enregistrés.",
       "Petites améliorations en coulisses pour la maintenance automatique et les tests des canaux d’envoi."
     ]
   },
