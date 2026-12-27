@@ -37,7 +37,10 @@ export function readiness(userId) {
     tuned: protocolOf(userId).config !== '{}',
   };
 }
-const restart = (userId, c, now) => q.run("UPDATE protocols SET status = 'active', last_checkin = ?, next_due = ?, sent = '[]', fail_since = NULL, alert_at = NULL, released_at = NULL, paused_until = NULL WHERE user_id = ?", now, nextDue(now, c), userId);
+const restart = (userId, c, now) => {
+  retryAt.delete(userId);
+  q.run("UPDATE protocols SET status = 'active', last_checkin = ?, next_due = ?, sent = '[]', fail_since = NULL, alert_at = NULL, released_at = NULL, paused_until = NULL WHERE user_id = ?", now, nextDue(now, c), userId);
+};
 
 export function start(user) {
   const r = readiness(user.id);
@@ -50,9 +53,14 @@ export function start(user) {
 }
 export function stop(user) {
   if (protocolOf(user.id).status === 'released') throw new HttpError(409, 'Donne d’abord signe de vie.');
-  q.run("UPDATE protocols SET status = 'setup', next_due = NULL, sent = '[]', alert_at = NULL, paused_until = NULL, fail_since = NULL WHERE user_id = ?", user.id);
-  q.run('DELETE FROM checkin_links WHERE user_id = ?', user.id);
-  emit(user, 'stopped');
+  tx(() => {
+    q.run("UPDATE protocols SET status = 'setup', next_due = NULL, sent = '[]', alert_at = NULL, paused_until = NULL, fail_since = NULL WHERE user_id = ?", user.id);
+    q.run('UPDATE contacts SET confirmed_at = NULL WHERE user_id = ?', user.id);
+    q.run('DELETE FROM checkin_links WHERE user_id = ?', user.id);
+    q.run('DELETE FROM jobs WHERE user_id = ? AND release = 1', user.id);
+    retryAt.delete(user.id);
+    emit(user, 'stopped');
+  });
 }
 
 /** Signe de vie : tout s'arrête et le compte repart. source : d'où il vient, pour le journal. */
@@ -66,10 +74,10 @@ export function checkin(user, source, { duress = false } = {}) {
     if (wasReleased) {
       q.run('UPDATE recipients SET share_e = NULL, opened_at = NULL WHERE envelope_id IN (SELECT id FROM envelopes WHERE user_id = ?)', user.id);
       q.run('UPDATE envelopes SET released_at = NULL WHERE user_id = ?', user.id);
-      q.run('DELETE FROM jobs WHERE user_id = ? AND release = 1', user.id);
       if (c.notifyReturn) for (const k of q.all('SELECT id FROM contacts WHERE user_id = ? AND notified_at IS NOT NULL', user.id)) enqueue(user.id, 'contact', { contact: k.id, type: 'falseAlarm' });
       q.run('UPDATE contacts SET notified_at = NULL WHERE user_id = ?', user.id);
     }
+    q.run('DELETE FROM jobs WHERE user_id = ? AND release = 1', user.id);
     q.run('UPDATE contacts SET confirmed_at = NULL WHERE user_id = ?', user.id);
     q.run('DELETE FROM checkin_links WHERE user_id = ?', user.id);
     restart(user.id, c, now);
@@ -89,8 +97,14 @@ export function pause(user, days) {
   const p = protocolOf(user.id);
   if (!['active', 'paused'].includes(p.status)) throw new HttpError(409, 'La veille ne tourne pas.');
   const until = Date.now() + needInt(days, 1, 366, 'Durée en jours') * 24 * H;
-  q.run("UPDATE protocols SET status = 'paused', paused_until = ?, sent = '[]', alert_at = NULL, fail_since = NULL WHERE user_id = ?", until, user.id);
-  emit(user, 'paused', `Jusqu’au ${msg.when(until, configOf(p).tz)}`);
+  tx(() => {
+    q.run("UPDATE protocols SET status = 'paused', paused_until = ?, sent = '[]', alert_at = NULL, fail_since = NULL WHERE user_id = ?", until, user.id);
+    q.run('UPDATE contacts SET confirmed_at = NULL WHERE user_id = ?', user.id);
+    q.run('DELETE FROM checkin_links WHERE user_id = ?', user.id);
+    q.run('DELETE FROM jobs WHERE user_id = ? AND release = 1', user.id);
+    retryAt.delete(user.id);
+    emit(user, 'paused', `Jusqu’au ${msg.when(until, configOf(p).tz)}`);
+  });
 }
 export function resume(user) {
   const p = protocolOf(user.id);
@@ -126,6 +140,8 @@ export function guardianVote(user, contact, hasNews) {
     tx(() => {
       q.run("UPDATE protocols SET next_due = ?, sent = '[]', alert_at = NULL, fail_since = NULL WHERE user_id = ?", due, user.id);
       q.run('UPDATE contacts SET confirmed_at = NULL WHERE user_id = ?', user.id);
+      q.run('DELETE FROM jobs WHERE user_id = ? AND release = 1', user.id);
+      retryAt.delete(user.id);
       journal(user.id, 'veto', contact.name);
     });
     toOwner(user, msg.vetoed({ name: user.name, contact: contact.name, next: due, tz: c.tz })).catch((err) => console.error('[veille]', err));

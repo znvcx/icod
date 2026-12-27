@@ -87,6 +87,6 @@ export function registerAutomationJob() {
       const a = q.one('SELECT * FROM automations WHERE id = ? AND enabled = 1', id);
       if (a) await runAutomation(a, event);
     },
-    (p, user, why) => p?.event.event !== 'duress' && journal(user.id, 'automation_failed', why)
+    (p, user, why) => p?.event?.event !== 'duress' && journal(user.id, 'automation_failed', why)
   );
 }

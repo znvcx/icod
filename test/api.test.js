@@ -140,6 +140,33 @@ test('personnes de confiance : une réponse suffit à tout arrêter, l’accél�
   assert.equal(phase(a), 'released');
 });
 
+test('pause ou arrêt : les confirmations des personnes de confiance sont remises à zéro', async () => {
+  const a = await member('pause-garde@exemple.org');
+  await a.channel();
+  const max = await a.contact('Max', { guardian: true });
+  const ida = await a.contact('Ida', { guardian: true });
+  const { protocol: p } = await a.ok('GET', '/me');
+  await a.ok('PUT', '/me/protocol', { ...p.config, guardianQuorum: 2 });
+  await a.ok('POST', '/me/protocol/start');
+  await untilGrace(a);
+  await max.portal.ok('POST', '/portal/contact/vote', { news: false, proof: max.proof });
+  assert.equal((await max.portal.ok('GET', '/portal/contact')).ask.confirmed, true);
+
+  await a.ok('POST', '/me/protocol/pause', { days: 2 });
+  await a.ok('POST', '/me/protocol/resume');
+  await untilGrace(a);
+  assert.equal((await max.portal.ok('GET', '/portal/contact')).ask.confirmed, false);
+  await ida.portal.ok('POST', '/portal/contact/vote', { news: false, proof: ida.proof });
+  assert.equal(phase(a), 'alert');
+
+  await a.ok('POST', '/me/protocol/stop', { password: a.password, auth: a.keys.auth });
+  await a.ok('POST', '/me/protocol/start');
+  await untilGrace(a);
+  assert.equal((await ida.portal.ok('GET', '/portal/contact')).ask.confirmed, false);
+  await max.portal.ok('POST', '/portal/contact/vote', { news: false, proof: max.proof });
+  assert.equal(phase(a), 'alert');
+});
+
 test('enveloppe à deux sur trois : le serveur relaie des fragments qu’il ne peut pas lire', async () => {
   const a = await member('quorum@exemple.org');
   await a.channel();

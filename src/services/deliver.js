@@ -81,29 +81,28 @@ const backoff = (attempts) => Math.min(60_000 * 2 ** (attempts - 1), 6 * 3_600_0
 let running = null;
 export const runJobs = (now = Date.now()) => (running ??= drain(now).finally(() => (running = null)));
 async function drain(now) {
-  for (const { id } of q.all('SELECT id FROM jobs WHERE next_at <= ? ORDER BY next_at LIMIT 200', now)) {
-    const job = q.one('SELECT * FROM jobs WHERE id = ?', id); // peut avoir été annulé entre-temps
+  for (const { id, dedupe } of q.all('SELECT j.id, j.dedupe FROM jobs j JOIN users u ON u.id = j.user_id WHERE u.disabled = 0 AND j.next_at <= ? ORDER BY j.next_at LIMIT 200', now)) {
+    const job = q.one('SELECT * FROM jobs WHERE id = ? AND dedupe = ?', id, dedupe); // peut avoir été annulé entre-temps
     const user = job && q.one('SELECT * FROM users WHERE id = ? AND disabled = 0', job.user_id);
     if (!user) continue;
     const h = HANDLERS[job.kind];
     if (!h) {
       console.error('[file] type de tâche inconnu :', job.kind, id);
-      q.run('UPDATE jobs SET attempts = ?, error = ?, next_at = ? WHERE id = ?', job.attempts + 1, `Type de tâche inconnu : ${job.kind}`, now + 6 * 3_600_000, id);
+      q.run('UPDATE jobs SET attempts = ?, error = ?, next_at = ? WHERE id = ? AND dedupe = ?', job.attempts + 1, `Type de tâche inconnu : ${job.kind}`, now + 6 * 3_600_000, id, dedupe);
       continue;
     }
     let payload;
     try {
       payload = decryptJson(job.payload_e, `job/${job.dedupe}`);
       await h.handler(payload, user);
-      q.run('DELETE FROM jobs WHERE id = ?', id);
+      q.run('DELETE FROM jobs WHERE id = ? AND dedupe = ?', id, dedupe);
     } catch (err) {
       const attempts = job.attempts + 1;
       const why = err instanceof HttpError ? err.message : 'Erreur inattendue.';
       if (!(err instanceof HttpError)) console.error('[file]', job.kind, id, err);
       if (attempts >= h.max || !payload) {
-        q.run('DELETE FROM jobs WHERE id = ?', id);
-        h.failed?.(payload, user, why);
-      } else q.run('UPDATE jobs SET attempts = ?, error = ?, next_at = ? WHERE id = ?', attempts, why, now + backoff(attempts), id);
+        if (q.run('DELETE FROM jobs WHERE id = ? AND dedupe = ?', id, dedupe).changes) h.failed?.(payload, user, why);
+      } else q.run('UPDATE jobs SET attempts = ?, error = ?, next_at = ? WHERE id = ? AND dedupe = ?', attempts, why, now + backoff(attempts), id, dedupe);
     }
   }
 }
