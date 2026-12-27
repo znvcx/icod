@@ -1,7 +1,8 @@
 // Proches, enveloppes, pièces jointes. Les contenus arrivent déjà chiffrés ; le serveur en contrôle la forme et le propriétaire.
 import express, { Router } from 'express';
 import { q, tx } from '../db/index.js';
-import { encrypt, encryptBytes, decryptBytes, randomToken, sha256, verifier } from '../lib/crypto.js';
+import { encrypt, encryptBytes, randomToken, sha256, verifier } from '../lib/crypto.js';
+import { sendFile } from '../services/files.js';
 import { HttpError, needUuid, needEmail, needBlob, needInt, needSecret, oneLine } from '../lib/util.js';
 import { getSetting } from '../services/settings.js';
 import { inviteContact, protocolOf } from '../services/protocol.js';
@@ -130,7 +131,6 @@ router.put('/files/:id', (req, res, next) => express.raw({ type: 'application/oc
   q.run('INSERT INTO files (id, user_id, size, data, created_at) VALUES (?, ?, ?, ?, ?)', id, req.user.id, req.body.length, encryptBytes(req.body, `file/${id}`), Date.now());
   res.status(201).json({ ok: true });
 });
-export const sendFile = (res, f) => res.type('application/octet-stream').send(decryptBytes(f.data, `file/${f.id}`));
 router.get('/files/:id', (req, res) => {
   const f = q.one('SELECT * FROM files WHERE id = ? AND user_id = ?', needUuid(req.params.id), req.user.id);
   if (!f) throw new HttpError(404, 'Pièce jointe introuvable.');

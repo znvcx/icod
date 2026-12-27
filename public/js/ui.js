@@ -134,3 +134,33 @@ export const check = (name, label, on, { help = '', value = 'on', attrs = '' } =
 export const code = (c) => `<span class="code">${String(c).split('-').map((g) => `<span>${esc(g)}</span>`).join('')}</span>`;
 /** Texte d'une enveloppe : sauts de ligne gardés, adresses web cliquables. */
 export const prose = (text) => esc(text).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+
+/** Demande au routeur de redessiner la vue courante sans remonter la page. */
+export const redraw = () => dispatchEvent(new CustomEvent('icod:redraw'));
+
+/** Libellé lisible du délai d'ouverture d'une enveloppe. */
+export const delayLabel = (h) => (h ? `Après ${span(h * 3600000)}` : 'Au départ');
+
+const PASS_ATTRS = 'type="password" required minlength="12" maxlength="200" autocomplete="new-password"';
+
+/** Force approximative : la longueur compte plus que les symboles. */
+export function strength(p) {
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(p)).length;
+  const variety = new Set(p).size;
+  return Math.min(100, Math.max(p ? 5 : 0, Math.min(p.length, variety * 1.6) * 3.6 + kinds * 5));
+}
+export function wireStrength(form) {
+  const bar = $('.meter i', form);
+  $('[name=password]', form).addEventListener('input', (e) => {
+    const s = strength(e.target.value);
+    bar.style.width = `${s}%`;
+    bar.classList.toggle('is-good', s >= 70);
+  });
+}
+export const passwordFields = (label = 'Mot de passe') =>
+  field(label, `${input('password', '', PASS_ATTRS)}<div class="meter"><i style="width:0"></i></div>`, 'Au moins 12 caractères. Quatre ou cinq mots sans rapport entre eux font un très bon mot de passe.') + field('Le même, encore une fois', input('again', '', PASS_ATTRS));
+export function samePassword(f) {
+  if (f.get('password') !== f.get('again')) throw new Error('Les deux mots de passe sont différents.');
+  if (strength(f.get('password')) < 45) throw new Error('Ce mot de passe est trop simple. Allonge-le de quelques mots.');
+  return f.get('password');
+}

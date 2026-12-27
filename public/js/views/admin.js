@@ -1,7 +1,6 @@
 import { api } from '../api.js';
 import { state } from '../vault.js';
-import { $, esc, icon, field, input, select, check, onSubmit, busy, confirmBox, toast, relative, size, plural, day } from '../ui.js';
-import { redraw } from '../app.js';
+import { $, esc, icon, field, input, select, check, onSubmit, busy, confirmBox, toast, relative, size, plural, day, redraw } from '../ui.js';
 
 const STATUS = { setup: 'Pas démarrée', active: 'En veille', paused: 'En pause', released: 'Déclenchée' };
 

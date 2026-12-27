@@ -8,24 +8,11 @@ import { HttpError, needEmail, needBlob, needSecret, oneLine } from '../lib/util
 import { getSetting, setSettings } from '../services/settings.js';
 import { checkin, configOf, protocolOf } from '../services/protocol.js';
 import { emit } from '../services/events.js';
+import { adminExists, authHash, needSalt } from '../services/accounts.js';
 
 export const router = Router();
-export const adminExists = () => !!q.one("SELECT 1 FROM users WHERE role = 'admin'");
 const byEmail = (email) => q.one('SELECT * FROM users WHERE email = ?', email);
-export const authHash = (secret) => verifier(needSecret(secret), 'auth');
 const recoveryHash = (secret) => verifier(needSecret(secret), 'recovery');
-export const vaultOf = (u) => ({ salt: u.salt, vault: decrypt(u.vault_e, 'vault') });
-
-export function needSalt(v) {
-  if (typeof v !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(v)) throw new HttpError(400, 'Sel invalide.');
-  return v;
-}
-/** Vérifie le mot de passe actuel avant une action sensible. */
-export function confirmPassword(req) {
-  rateLimit(`confirm:${req.user.id}`, 10);
-  if (!same(authHash(req.body.auth), req.user.auth_hash)) throw new HttpError(403, 'Mot de passe incorrect.');
-  clearLimit(`confirm:${req.user.id}`);
-}
 /** Consomme un code à usage unique. */
 export function useTotp(user, code) {
   const step = checkTotp(decrypt(user.totp_e, `totp/${user.id}`), code, user.totp_last);

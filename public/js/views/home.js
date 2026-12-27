@@ -1,8 +1,7 @@
 import { api } from '../api.js';
 import { state } from '../vault.js';
-import { $, $$, esc, icon, when, relative, span, plural, listWords, busy, dialog, field, input, onSubmit, toast, confirmBox } from '../ui.js';
+import { $, $$, esc, icon, when, relative, span, plural, listWords, busy, dialog, field, input, onSubmit, toast, confirmBox, redraw } from '../ui.js';
 import { mountSky, skyFrom } from '../sky.js';
-import { redraw } from '../app.js';
 
 /** Donne signe de vie, en demandant le code personnel s'il est exigé. */
 async function checkin() {

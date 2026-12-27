@@ -86,6 +86,11 @@ async function drain(now) {
     const user = job && q.one('SELECT * FROM users WHERE id = ? AND disabled = 0', job.user_id);
     if (!user) continue;
     const h = HANDLERS[job.kind];
+    if (!h) {
+      console.error('[file] type de tâche inconnu :', job.kind, id);
+      q.run('UPDATE jobs SET attempts = ?, error = ?, next_at = ? WHERE id = ?', job.attempts + 1, `Type de tâche inconnu : ${job.kind}`, now + 6 * 3_600_000, id);
+      continue;
+    }
     let payload;
     try {
       payload = decryptJson(job.payload_e, `job/${job.dedupe}`);

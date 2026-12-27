@@ -1,47 +1,13 @@
-import { state, register, login, recover, unlock } from '../vault.js';
+import { state, register, login, recover } from '../vault.js';
 import { cleanCode } from '../crypto.js';
-import { $, esc, logo, icon, field, input, check, code, onSubmit, copyText, saveAs } from '../ui.js';
-import { utf8 } from '../crypto.js';
+import { $, esc, logo, field, input, onSubmit, passwordFields, samePassword, wireStrength } from '../ui.js';
+import { recoverySheet } from '../shared.js';
 
 const card = (html, wide = '') => `<div class="sky gate" data-sky="day"><main class="gate-card ${wide}"><a class="brand" href="#/">${logo}${esc(state.about.instanceName)}</a>${html}</main></div>`;
 const go = (hash) => {
   if (location.hash === hash) dispatchEvent(new Event('hashchange'));
   else location.hash = hash;
 };
-const PASS = 'type="password" required minlength="12" maxlength="200" autocomplete="new-password"';
-
-/** Force approximative : la longueur compte plus que les symboles. */
-export function strength(p) {
-  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(p)).length;
-  const variety = new Set(p).size;
-  return Math.min(100, Math.max(p ? 5 : 0, Math.min(p.length, variety * 1.6) * 3.6 + kinds * 5));
-}
-export function wireStrength(form) {
-  const bar = $('.meter i', form);
-  $('[name=password]', form).addEventListener('input', (e) => {
-    const s = strength(e.target.value);
-    bar.style.width = `${s}%`;
-    bar.classList.toggle('is-good', s >= 70);
-  });
-}
-export const passwordFields = (label = 'Mot de passe') =>
-  field(label, `${input('password', '', PASS)}<div class="meter"><i style="width:0"></i></div>`, 'Au moins 12 caractères. Quatre ou cinq mots sans rapport entre eux font un très bon mot de passe.') + field('Le même, encore une fois', input('again', '', PASS));
-export function samePassword(f) {
-  if (f.get('password') !== f.get('again')) throw new Error('Les deux mots de passe sont différents.');
-  if (strength(f.get('password')) < 45) throw new Error('Ce mot de passe est trop simple. Allonge-le de quelques mots.');
-  return f.get('password');
-}
-
-/** Montre un code de secours, à garder avant de continuer. */
-export function recoverySheet(root, value, done) {
-  root.innerHTML = `<h1>Garde ce code de secours</h1><p>C’est la seule façon de retrouver ton coffre si tu oublies ton mot de passe. Personne ne pourra t’aider sans lui, pas même l’administrateur.</p>
-    <p class="sample" style="white-space:normal">${code(value)}</p>
-    <div class="actions"><button type="button" class="btn" data-copy>${icon('copy')}Copier</button><button type="button" class="btn" data-save>${icon('download')}Enregistrer</button></div>
-    <form style="margin-top:22px">${check('ok', 'Je l’ai gardé en lieu sûr', false, { help: 'Sur papier ou dans un gestionnaire de mots de passe, pas sur cet appareil seulement.', attrs: 'required' })}<div class="actions"><button class="btn btn-main">Continuer</button></div></form>`;
-  $('[data-copy]', root).onclick = () => copyText(value, 'Code copié');
-  $('[data-save]', root).onclick = () => saveAs(utf8(`Code de secours ${state.about.instanceName}\n${location.origin}${location.pathname}\n\n${value}\n`), 'code-de-secours.txt', 'text/plain');
-  onSubmit($('form', root), done);
-}
 
 export function render(root, page) {
   if (page === 'inscription') return signup(root);
@@ -92,14 +58,5 @@ function rescue(root) {
     if (!cleanCode(f.get('code'))) throw new Error('Ce code est incomplet : il compte 30 caractères.');
     await recover({ email: f.get('email'), code: f.get('code'), password: samePassword(f) });
     go('#/');
-  });
-}
-
-/** À la place d'une page qui a besoin du coffre : demande le mot de passe. */
-export function lockedPage(root) {
-  root.innerHTML = `<div class="page is-narrow"><h1>Ton coffre est verrouillé</h1><p class="soft" style="margin:12px 0 26px">Ton mot de passe le déchiffre sur cet appareil. Il ne quitte pas ton navigateur.</p><form class="sheet" style="max-width:460px"><input type="hidden" name="email" value="${esc(state.me.user.email)}" autocomplete="username">${field('Mot de passe', input('password', '', 'type="password" required autocomplete="current-password" autofocus'))}<div class="actions"><button class="btn btn-main">${icon('key')}Déverrouiller</button></div></form></div>`;
-  onSubmit($('form', root), async (f) => {
-    await unlock(f.get('password'));
-    dispatchEvent(new Event('hashchange'));
   });
 }

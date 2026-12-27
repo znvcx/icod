@@ -2,9 +2,8 @@ import { renderSVG } from '../../vendor/uqr.js';
 import { api } from '../api.js';
 import { utf8 } from '../crypto.js';
 import { state, unlocked, addContact, renewCode, removeContact, contactUrl } from '../vault.js';
-import { $, esc, de, icon, code, field, input, check, dialog, onSubmit, busy, confirmBox, toast, day, plural, saveAs, copyText } from '../ui.js';
-import { redraw } from '../app.js';
-import { lockedPage } from './login.js';
+import { $, esc, de, icon, code, field, input, check, dialog, onSubmit, busy, confirmBox, toast, day, plural, saveAs, copyText, redraw } from '../ui.js';
+import { lockedPage } from '../shared.js';
 
 const qr = (text) => renderSVG(text, { border: 1, ecc: 'M', blackColor: '#0b1826', whiteColor: '#ffffff' });
 

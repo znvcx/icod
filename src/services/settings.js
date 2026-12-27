@@ -33,8 +33,15 @@ export const SCHEMA = {
   heartbeatUrl: S('network', 'url', '', 'Adresse de surveillance', 'Appelée toutes les cinq minutes tant que la veille tourne (Healthchecks.io, Uptime Kuma). Tu seras prévenu si le serveur s’arrête.', { max: 500 }),
 };
 
-const cache = new Map(q.all('SELECT key, value FROM settings').map((r) => [r.key, jsonParse(r.value)]));
-export const getSetting = (key) => (cache.has(key) ? cache.get(key) : SCHEMA[key]?.def);
+let cache = null;
+function loadCache() {
+  if (!cache) cache = new Map(q.all('SELECT key, value FROM settings').map((r) => [r.key, jsonParse(r.value)]));
+  return cache;
+}
+export const getSetting = (key) => {
+  const store = loadCache();
+  return store.has(key) ? store.get(key) : SCHEMA[key]?.def;
+};
 
 function check(key, v) {
   const s = SCHEMA[key];
@@ -68,12 +75,13 @@ export function setSettings(values) {
       if (isDefault(k, v)) q.run('DELETE FROM settings WHERE key = ?', k);
       else q.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', k, JSON.stringify(v));
   });
-  for (const [k, v] of next) isDefault(k, v) ? cache.delete(k) : cache.set(k, v);
+  const store = loadCache();
+  for (const [k, v] of next) isDefault(k, v) ? store.delete(k) : store.set(k, v);
 }
 
 /** Valeur interne de l'application (hors schéma), gardée dans la même table. */
 export const setState = (key, value) => {
   q.run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));
-  cache.set(key, value);
+  loadCache().set(key, value);
 };
 export const publicSettings = () => Object.fromEntries(Object.entries(SCHEMA).filter(([, s]) => s.public).map(([k]) => [k, getSetting(k)]));

@@ -8,8 +8,8 @@ import { rateLimit } from '../lib/auth.js';
 import { HttpError, needBlob, needUuid } from '../lib/util.js';
 import { checkin, configOf, protocolOf, guardianVote } from '../services/protocol.js';
 import { emit, journal } from '../services/events.js';
-import { checkPin } from './me.js';
-import { sendFile } from './vault.js';
+import { checkPin } from '../services/accounts.js';
+import { sendFile } from '../services/files.js';
 
 export const router = Router();
 router.use((req, _res, next) => {

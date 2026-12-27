@@ -1,13 +1,12 @@
 import { Router } from 'express';
 import { q, tx } from '../db/index.js';
-import { config } from '../config.js';
-import { encrypt, decrypt, verifier, newTotpSecret, checkTotp, same } from '../lib/crypto.js';
-import { sessionHash, revokeOtherSessions, destroySession, rateLimit, clearLimit } from '../lib/auth.js';
+import { encrypt, decrypt, verifier, newTotpSecret, checkTotp } from '../lib/crypto.js';
+import { sessionHash, revokeOtherSessions, destroySession, rateLimit } from '../lib/auth.js';
 import { HttpError, needEmail, needBlob, needSecret, oneLine, jsonParse } from '../lib/util.js';
 import { getSetting } from '../services/settings.js';
 import * as protocol from '../services/protocol.js';
 import { emit, eventLabel } from '../services/events.js';
-import { confirmPassword, authHash, needSalt, vaultOf } from './auth.js';
+import { confirmPassword, authHash, needSalt, vaultOf, pinHash } from '../services/accounts.js';
 
 export const router = Router();
 
@@ -100,7 +99,6 @@ router.post('/totp/disable', (req, res) => {
   res.json({ ok: true });
 });
 
-export const pinHash = (userId, pin) => verifier(pin, `pin/${userId}`);
 router.put('/pin', (req, res) => {
   confirmPassword(req);
   const { pin = '', duress = '' } = req.body;
@@ -134,51 +132,3 @@ router.delete('/', (req, res) => {
   destroySession(req, res);
   res.json({ ok: true });
 });
-
-// ---------------------------------------------------------------- veille
-
-/** Contrôle le code personnel. Renvoie true si c'est le code de détresse. */
-export function checkPin(user, pin) {
-  rateLimit(`pin:${user.id}`, 6);
-  const h = pinHash(user.id, String(pin ?? ''));
-  const duress = same(h, user.duress_hash);
-  if (!duress && !same(h, user.pin_hash)) throw new HttpError(403, 'Ce code n’est pas le bon.', 'PIN');
-  clearLimit(`pin:${user.id}`);
-  return duress;
-}
-router.post('/checkin', (req, res) => {
-  const needed = req.user.pin_hash && protocol.configOf(protocol.protocolOf(req.user.id)).requirePin;
-  if (needed && !req.body.pin) throw new HttpError(403, 'Saisis ton code personnel.', 'PIN');
-  protocol.checkin(req.user, 'Application', { duress: !!needed && checkPin(req.user, req.body.pin) });
-  res.json({ ok: true });
-});
-router.post('/protocol/:action', async (req, res) => {
-  const { action } = req.params;
-  if (action === 'start') protocol.start(req.user);
-  else if (action === 'stop') {
-    confirmPassword(req);
-    protocol.stop(req.user);
-  } else if (action === 'pause') protocol.pause(req.user, req.body.days);
-  else if (action === 'resume') protocol.resume(req.user);
-  else if (action === 'rehearse') {
-    rateLimit(`rehearse:${req.user.id}`, 5, 3_600_000);
-    return res.json({ sent: await protocol.rehearse(req.user) });
-  } else throw new HttpError(404, 'Action inconnue.');
-  res.json({ ok: true });
-});
-router.put('/protocol', (req, res) => {
-  protocol.saveProtocol(req.user, req.body);
-  res.json({ ok: true });
-});
-if (config.demo) {
-  // Démonstration : avance l'horloge du compte, pour voir le déroulé sans attendre des jours.
-  router.post('/demo/skip', async (req, res) => {
-    const ms = Number(req.body.hours) * 3_600_000;
-    const p = protocol.protocolOf(req.user.id);
-    const back = (v) => (v == null ? null : v - ms);
-    q.run('UPDATE protocols SET last_checkin = ?, next_due = ?, sent = ?, alert_at = ?, released_at = ?, paused_until = ? WHERE user_id = ?', back(p.last_checkin), back(p.next_due), JSON.stringify(jsonParse(p.sent, []).map(back)), back(p.alert_at), back(p.released_at), back(p.paused_until), req.user.id);
-    await protocol.tick();
-    await protocol.tick();
-    res.json({ ok: true });
-  });
-}

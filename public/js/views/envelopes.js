@@ -1,8 +1,6 @@
 import { state, unlocked } from '../vault.js';
 import { esc, icon, listWords, span, plural } from '../ui.js';
-import { lockedPage } from './login.js';
-
-export const delayLabel = (h) => (h ? `Après ${span(h * 3600000)}` : 'Au départ');
+import { lockedPage } from '../shared.js';
 
 export function render(root) {
   if (!unlocked()) return lockedPage(root);

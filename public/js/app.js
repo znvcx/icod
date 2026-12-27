@@ -76,6 +76,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 addEventListener('hashchange', route);
+addEventListener('icod:redraw', redraw);
 addEventListener('icod:signed-out', () => {
   if (!state.me) return;
   forget();

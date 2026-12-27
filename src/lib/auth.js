@@ -74,10 +74,15 @@ export function rateLimit(key, max = 10, windowMs = 15 * 60_000) {
   if (++entry.count > max) throw new HttpError(429, 'Trop de tentatives. Réessaie dans quelques minutes.');
 }
 export const clearLimit = (key) => attempts.delete(key);
-setInterval(() => {
-  const t = Date.now();
-  for (const [k, e] of attempts) if (t > e.until) attempts.delete(k);
-  q.run('DELETE FROM sessions WHERE expires_at <= ?', t);
-  // Pièces jointes envoyées puis jamais rattachées à une enveloppe.
-  q.run('DELETE FROM files WHERE envelope_id IS NULL AND created_at < ?', t - 86_400_000);
-}, 10 * 60_000).unref();
+let cleanupTimer = null;
+/** Lance la purge périodique des tentatives, sessions expirées et fichiers orphelins. */
+export function startCleanup() {
+  if (cleanupTimer) return;
+  cleanupTimer = setInterval(() => {
+    const t = Date.now();
+    for (const [k, e] of attempts) if (t > e.until) attempts.delete(k);
+    q.run('DELETE FROM sessions WHERE expires_at <= ?', t);
+    // Pièces jointes envoyées puis jamais rattachées à une enveloppe.
+    q.run('DELETE FROM files WHERE envelope_id IS NULL AND created_at < ?', t - 86_400_000);
+  }, 10 * 60_000).unref();
+}

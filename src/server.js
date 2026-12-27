@@ -1,7 +1,8 @@
 import { config } from './config.js';
 import { db } from './db/index.js';
-import { createApp } from './app.js';
-import { adminExists } from './routes/auth.js';
+import { createApp, initJobs } from './app.js';
+import { startCleanup } from './lib/auth.js';
+import { adminExists } from './services/accounts.js';
 import { tick } from './services/protocol.js';
 import { getSetting } from './services/settings.js';
 import { safeRequest } from './lib/net.js';
@@ -11,6 +12,8 @@ const server = createApp().listen(config.port, config.host, () => {
   if (!adminExists()) console.log(config.setupCode ? '  Crée le premier compte avec le code d’installation pour devenir administrateur.' : '  Le premier compte créé deviendra administrateur.');
 });
 
+initJobs();
+startCleanup();
 const watch = () => tick().catch((err) => console.error('[veille]', err));
 watch();
 setInterval(watch, 60_000);

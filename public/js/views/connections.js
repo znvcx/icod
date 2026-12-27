@@ -1,6 +1,5 @@
 import { api } from '../api.js';
-import { $, $$, esc, icon, field, input, select, check, dialog, onSubmit, busy, confirmBox, toast, relative, copyText, plural } from '../ui.js';
-import { redraw } from '../app.js';
+import { $, $$, esc, icon, field, input, select, check, dialog, onSubmit, busy, confirmBox, toast, relative, copyText, plural, redraw } from '../ui.js';
 
 let data;
 export async function render(root) {

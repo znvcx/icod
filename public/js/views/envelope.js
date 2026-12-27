@@ -1,9 +1,8 @@
 import { api } from '../api.js';
 import { state, unlocked, saveEnvelope, uploadFile, readFile } from '../vault.js';
-import { $, $$, esc, icon, field, input, select, check, size, busy, confirmBox, dialog, prose, saveAs, toast, fail, plural } from '../ui.js';
+import { $, $$, esc, icon, field, input, select, check, size, busy, confirmBox, dialog, prose, saveAs, toast, fail, plural, delayLabel } from '../ui.js';
 import { TEMPLATES } from '../templates.js';
-import { lockedPage } from './login.js';
-import { delayLabel } from './envelopes.js';
+import { lockedPage } from '../shared.js';
 
 const DELAYS = [0, 24, 72, 168, 720, 2160, 4320, 8760, 26280];
 

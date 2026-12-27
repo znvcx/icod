@@ -1,9 +1,8 @@
 import { renderSVG } from '../../vendor/uqr.js';
 import { api } from '../api.js';
 import { state, proveIt, changePassword, newRecovery, lockMinutes, logout, forget } from '../vault.js';
-import { $, esc, field, input, select, dialog, onSubmit, busy, toast, relative } from '../ui.js';
-import { redraw } from '../app.js';
-import { passwordFields, samePassword, wireStrength, recoverySheet } from './login.js';
+import { $, esc, field, input, select, dialog, onSubmit, busy, toast, relative, redraw, passwordFields, samePassword, wireStrength } from '../ui.js';
+import { recoverySheet } from '../shared.js';
 
 const current = field('Mot de passe actuel', input('current', '', 'type="password" required autocomplete="current-password"'));
 

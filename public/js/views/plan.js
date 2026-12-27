@@ -1,8 +1,7 @@
 import { api } from '../api.js';
 import { state } from '../vault.js';
-import { $, $$, esc, icon, field, input, select, check, toast, dialog, onSubmit, span, plural } from '../ui.js';
+import { $, $$, esc, icon, field, input, select, check, toast, dialog, onSubmit, span, plural, redraw } from '../ui.js';
 import { proveIt } from '../vault.js';
-import { redraw } from '../app.js';
 
 const HOURS = { hours: 1, days: 24 };
 /** Durée saisie en heures ou en jours, stockée en heures. */
