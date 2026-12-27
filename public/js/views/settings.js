@@ -1,7 +1,7 @@
 import { renderSVG } from '../../vendor/uqr.js';
 import { api } from '../api.js';
 import { state, proveIt, changePassword, newRecovery, lockMinutes, logout, forget } from '../vault.js';
-import { $, esc, icon, field, input, select, dialog, onSubmit, busy, toast, relative } from '../ui.js';
+import { $, esc, field, input, select, dialog, onSubmit, busy, toast, relative } from '../ui.js';
 import { redraw } from '../app.js';
 import { passwordFields, samePassword, wireStrength, recoverySheet } from './login.js';
 
