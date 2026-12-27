@@ -3,17 +3,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as c from '../public/js/crypto.js';
+import { initConfig, loadConfig } from '../src/config.js';
+import { initDb } from '../src/db/index.js';
+import { createApp } from '../src/app.js';
+import { outbox } from '../src/channels/index.js';
+import * as protocol from '../src/services/protocol.js';
+import { runJobs } from '../src/services/deliver.js';
+import { setSettings } from '../src/services/settings.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'icod-test-'));
-Object.assign(process.env, { DATA_DIR: dir, APP_SECRET: 'x'.repeat(40), ICOD_DEMO: 'true', SETUP_CODE: '' });
-export const { createApp } = await import('../src/app.js');
-export const { db, q } = await import('../src/db/index.js');
-export const { outbox } = await import('../src/channels/index.js');
-export const protocol = await import('../src/services/protocol.js');
-export const { runJobs } = await import('../src/services/deliver.js');
-export const { setSettings } = await import('../src/services/settings.js');
+const config = initConfig(loadConfig({ ...process.env, DATA_DIR: dir, APP_SECRET: 'x'.repeat(40), ICOD_DEMO: 'true', SETUP_CODE: '' }));
+export const { db, q, tx } = initDb(config.dbPath);
 protocol.setManual(true);
-export { c };
+export { createApp, outbox, protocol, runJobs, setSettings, c };
 
 const server = createApp().listen(0, '127.0.0.1');
 await new Promise((r) => server.once('listening', r));

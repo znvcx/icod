@@ -1,13 +1,6 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'icod-totp-'));
-Object.assign(process.env, { DATA_DIR: dir, APP_SECRET: 'x'.repeat(40) });
-const { newTotpSecret, totpAt, checkTotp, same } = await import('../src/lib/crypto.js');
-test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+import { newTotpSecret, totpAt, checkTotp, same } from '../src/lib/crypto.js';
 
 test('TOTP : vecteurs RFC 6238 (SHA-1, 6 chiffres), tolérance et anti-rejeu', () => {
   // Secret ASCII "12345678901234567890" en Base32 (RFC 6238, annexe B)

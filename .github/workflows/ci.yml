@@ -21,4 +21,28 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - name: Syntaxe JS
+        run: find src scripts public/js -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
       - run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construction de l'image
+        run: docker build -t icod:ci .
+      - name: Vérification du healthcheck /api/about
+        run: |
+          docker run -d --name icod-ci -p 127.0.0.1:3400:3400 icod:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3400/api/about | grep -q '"instanceName"'; then
+              echo "OK"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs icod-ci
+          exit 1
+      - name: Nettoyage du conteneur
+        if: always()
+        run: docker rm -f icod-ci || true

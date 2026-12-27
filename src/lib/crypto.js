@@ -2,20 +2,25 @@
 import crypto from 'node:crypto';
 import { config } from '../config.js';
 
-const sub = (usage) => Buffer.from(crypto.hkdfSync('sha256', config.secret, 'icod', usage, 32));
-const key = sub('at-rest:v1');
-const pepper = sub('verifier:v1');
+let keys = null;
+function derived() {
+  if (!keys || keys.secret !== config.secret) {
+    const sub = (usage) => Buffer.from(crypto.hkdfSync('sha256', config.secret, 'icod', usage, 32));
+    keys = { secret: config.secret, key: sub('at-rest:v1'), pepper: sub('verifier:v1') };
+  }
+  return keys;
+}
 
 /** AES-256-GCM lié à `context` : une valeur copiée vers une autre ligne devient indéchiffrable. */
 export function encryptBytes(data, context) {
   const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const c = crypto.createCipheriv('aes-256-gcm', derived().key, iv);
   c.setAAD(Buffer.from(context));
   return Buffer.concat([iv, c.update(data), c.final(), c.getAuthTag()]);
 }
 export function decryptBytes(data, context) {
   const buf = Buffer.from(data);
-  const d = crypto.createDecipheriv('aes-256-gcm', key, buf.subarray(0, 12), { authTagLength: 16 });
+  const d = crypto.createDecipheriv('aes-256-gcm', derived().key, buf.subarray(0, 12), { authTagLength: 16 });
   d.setAAD(Buffer.from(context));
   d.setAuthTag(buf.subarray(-16));
   return Buffer.concat([d.update(buf.subarray(12, -16)), d.final()]);
@@ -29,7 +34,7 @@ export const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex')
 export const randomToken = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
 
 /** Empreinte poivrée : sans le secret du serveur, une copie de la base ne permet aucun essai hors ligne. */
-export const verifier = (value, context) => crypto.createHmac('sha256', pepper).update(`${context}\0${value}`).digest('base64url');
+export const verifier = (value, context) => crypto.createHmac('sha256', derived().pepper).update(`${context}\0${value}`).digest('base64url');
 export function same(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
   const ba = Buffer.from(a);
@@ -38,7 +43,7 @@ export function same(a, b) {
 }
 
 /** Sel stable pour une adresse inconnue : la réponse ne dit pas si le compte existe. */
-export const fakeSalt = (email) => crypto.createHmac('sha256', pepper).update(`salt\0${email}`).digest().subarray(0, 16).toString('base64url');
+export const fakeSalt = (email) => crypto.createHmac('sha256', derived().pepper).update(`salt\0${email}`).digest().subarray(0, 16).toString('base64url');
 
 // ---------------------------------------------------------------- TOTP (RFC 6238, SHA-1, 6 chiffres, 30 s)
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

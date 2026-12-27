@@ -15,8 +15,8 @@ const S = (group, type, def, label, help = '', extra = {}) => ({ group, type, de
 export const SCHEMA = {
   instanceName: S('identity', 'text', 'ICOD', 'Nom de l’instance', '', { max: 40, required: true, public: true }),
   announcement: S('identity', 'textarea', '', 'Annonce', 'Affichée en haut de l’application. Vide : rien.', { max: 300, public: true }),
-  publicUrl: S('identity', 'url', config.publicUrl, 'Adresse publique', 'Utilisée dans les liens des messages. Exemple : https://veille.exemple.org', { max: 200 }),
-  registration: S('access', 'select', config.openRegistration ? 'open' : 'closed', 'Inscriptions', '', { options: { open: 'Ouvertes à tous', code: 'Avec un code d’invitation', closed: 'Fermées' }, public: true }),
+  publicUrl: S('identity', 'url', '', 'Adresse publique', 'Utilisée dans les liens des messages. Exemple : https://veille.exemple.org', { max: 200 }),
+  registration: S('access', 'select', 'open', 'Inscriptions', '', { options: { open: 'Ouvertes à tous', code: 'Avec un code d’invitation', closed: 'Fermées' }, public: true }),
   registrationCode: S('access', 'text', '', 'Code d’invitation', 'Demandé si les inscriptions passent par un code.', { max: 80 }),
   sessionDays: S('access', 'number', 30, 'Durée d’une session (jours)', '', { min: 1, max: 365 }),
   minEveryHours: S('watch', 'number', 12, 'Rythme le plus court (heures)', 'Un membre ne peut pas demander un signe de vie plus souvent.', { min: 1, max: 720 }),
@@ -33,6 +33,12 @@ export const SCHEMA = {
   heartbeatUrl: S('network', 'url', '', 'Adresse de surveillance', 'Appelée toutes les cinq minutes tant que la veille tourne (Healthchecks.io, Uptime Kuma). Tu seras prévenu si le serveur s’arrête.', { max: 500 }),
 };
 
+const defaultOf = (key) => {
+  if (key === 'publicUrl') return config.publicUrl;
+  if (key === 'registration') return config.openRegistration ? 'open' : 'closed';
+  return SCHEMA[key]?.def;
+};
+
 let cache = null;
 function loadCache() {
   if (!cache) cache = new Map(q.all('SELECT key, value FROM settings').map((r) => [r.key, jsonParse(r.value)]));
@@ -40,7 +46,7 @@ function loadCache() {
 }
 export const getSetting = (key) => {
   const store = loadCache();
-  return store.has(key) ? store.get(key) : SCHEMA[key]?.def;
+  return store.has(key) ? store.get(key) : defaultOf(key);
 };
 
 function check(key, v) {
@@ -64,7 +70,7 @@ function check(key, v) {
 }
 
 // Une valeur égale au défaut n'est pas gardée : elle suivra PUBLIC_URL si l'adresse de l'application change.
-const isDefault = (k, v) => JSON.stringify(v) === JSON.stringify(SCHEMA[k].def);
+const isDefault = (k, v) => JSON.stringify(v) === JSON.stringify(defaultOf(k));
 
 export function setSettings(values) {
   const next = Object.entries(values).filter(([k]) => Object.hasOwn(SCHEMA, k)).map(([k, v]) => [k, check(k, v)]);

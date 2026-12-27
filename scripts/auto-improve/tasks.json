@@ -13,7 +13,7 @@
     "title": "Authentification, droits et données sensibles",
     "scope": "fix",
     "sensitive": true,
-    "focus": "Vérifie que chaque action protégée contrôle bien l'utilisateur et ses droits, que les données personnelles ne fuient pas (journaux, réponses d'API, messages d'erreur) et que les jetons ou mots de passe sont traités correctement."
+    "focus": "Vérifie que chaque action protégée contrôle bien l'utilisateur et ses droits (notamment dans src/routes/*.js : v1.js, portal.js, vault.js, admin.js), que les données personnelles ne fuient pas (journaux, réponses d'API, messages d'erreur) et que les jetons, mots de passe et TOTP (test/totp.test.js) sont traités correctement."
   },
   {
     "id": "secu-dependances",
@@ -70,7 +70,7 @@
     "area": "données",
     "title": "Persistance et intégrité des données",
     "scope": "fix",
-    "focus": "Vérifie les lectures/écritures de fichiers, requêtes en base de données, validations avant sauvegarde, écritures atomiques/verrous et cohérence des états en cas d'interruption."
+    "focus": "Vérifie les lectures/écritures de fichiers, requêtes en base de données, validations avant sauvegarde, écritures atomiques/verrous, cohérence des états en cas d'interruption et scénarios d'installation (test/install.test.js)."
   },
   {
     "id": "observabilite",
@@ -91,7 +91,7 @@
     "area": "documentation",
     "title": "Documentation à jour",
     "scope": "fix",
-    "focus": "Compare le README et les commentaires importants au code réel : commandes d'installation, variables d'environnement, scripts, comportements décrits. Corrige ce qui est faux ou obsolète."
+    "focus": "Compare README.md, docs/API.md, SECURITY.md, CONTRIBUTING.md et les commentaires importants au code réel (en particulier la cohérence entre src/routes/v1.js et docs/API.md) : commandes d'installation, variables d'environnement, scripts, routes et comportements décrits. Corrige ce qui est faux ou obsolète."
   },
   {
     "id": "crypto-invariants",
@@ -99,7 +99,7 @@
     "title": "Cryptographie, format icod/1 et ouvreuse hors ligne",
     "scope": "fix",
     "sensitive": true,
-    "focus": "Examine public/js/crypto.js, src/lib/crypto.js, scripts/offline.html et test/crypto.test.js : vérifie qu'aucune donnée confidentielle ne part en clair, que le format chiffré icod/1 reste rétrocompatible et que docs/ouvreuse.html reste synchronisé (npm run build:offline après toute modification de crypto.js ou offline.html)."
+    "focus": "Examine public/js/crypto.js, public/js/vault.js, public/js/kdf.js, public/js/kdf-worker.js, src/lib/crypto.js, scripts/offline.html et test/crypto.test.js : vérifie qu'aucune donnée confidentielle ne part en clair, que le format chiffré icod/1 reste rétrocompatible et que docs/ouvreuse.html reste synchronisé (npm run build:offline après toute modification de crypto.js ou offline.html)."
   },
   {
     "id": "protocole-veille",
@@ -121,7 +121,22 @@
     "area": "interface",
     "title": "Vues front, thème clair/sombre et parcours utilisateur",
     "scope": "fix",
-    "focus": "Examine public/js/views/*.js, public/js/ui.js, public/js/sky.js, public/css/app.css et scripts/parcours.mjs : vérifie l'échappement esc() de toute donnée affichée, l'accessibilité clavier, le contraste en sombre et en clair (--light), le rendu mobile/bureau et l'absence de ressources externes."
+    "focus": "Examine public/js/views/*.js, public/js/app.js, public/js/api.js, public/js/theme.js, public/js/templates.js, public/js/shared.js, public/js/ui.js, public/js/sky.js, public/css/app.css, public/index.html, public/manifest.webmanifest et scripts/parcours.mjs : vérifie l'échappement esc() de toute donnée affichée, l'accessibilité clavier, le contraste en sombre et en clair (--light), le rendu mobile/bureau et l'absence de ressources externes."
+  },
+  {
+    "id": "routeurs-http",
+    "area": "sécurité",
+    "title": "Contrôles et contrats des routeurs HTTP",
+    "scope": "fix",
+    "sensitive": true,
+    "focus": "Examine src/routes/*.js (notamment v1.js, portal.js, vault.js, connections.js, admin.js, auth.js, me.js, protocol.js) : vérifie les contrôles d'accès par user_id, l'en-tête x-icod sur les écritures, la validation des entrées, les codes HTTP et la cohérence entre src/routes/v1.js et docs/API.md."
+  },
+  {
+    "id": "persistance-outillage",
+    "area": "données",
+    "title": "Schéma SQLite, stockage et scripts d'exploitation",
+    "scope": "fix",
+    "focus": "Examine src/db/schema.sql, src/db/index.js, src/services/files.js, src/services/bundle.js et les scripts d'exploitation scripts/demo.mjs, scripts/make-admin.mjs, scripts/changelog.mjs et scripts/shots.mjs : vérifie l'intégrité du schéma, les contraintes SQL, le stockage chiffré des pièces jointes, l'export bundle et la fiabilité des scripts."
   },
   {
     "id": "audit-architecture",

@@ -8,6 +8,15 @@ data-demo
 .secret
 *.log
 .auto-improve
+.screenshots
+scripts/auto-improve
+scripts/demo.mjs
+scripts/parcours.mjs
+scripts/shots.mjs
+AGENTS.md
+CLAUDE.md
+CONTRIBUTING.md
+compose.example.yaml
 test
 .github
 .githooks

@@ -8,7 +8,8 @@ services:
       - "127.0.0.1:3400:3400"
     environment:
       # Code à saisir pour devenir administrateur en créant le premier compte.
-      SETUP_CODE: "change-moi"
+      # Définis SETUP_CODE dans ton environnement (.env) ou remplace la ligne ci-dessous.
+      SETUP_CODE: "${SETUP_CODE:-}"
       # Derrière un proxy HTTPS :
       # SECURE_COOKIES: "true"
       # Une fois ton compte créé, ferme les inscriptions dans l’administration si tu es seul.

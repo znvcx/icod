@@ -5,6 +5,12 @@ import { keysFromPassword, newSalt } from './kdf.js';
 
 export const state = { about: null, me: null, key: null };
 export const unlocked = () => !!state.key;
+export function resetState() {
+  state.about = null;
+  state.me = null;
+  state.key = null;
+  touched = 0;
+}
 
 // ---------------------------------------------------------------- clé gardée sur l'appareil
 // La clé est rangée non extractible dans IndexedDB : une page rechargée la retrouve, aucun script ne peut la copier.
@@ -39,15 +45,19 @@ export async function forget() {
   for (const k of state.me?.contacts || []) delete k.code;
   await idb('readwrite', (s) => s.delete('vault')).catch(() => {});
 }
-/** Repousse le verrouillage à chaque geste ; appelle onLock quand le délai est passé. */
+/** Repousse le verrouillage à chaque geste ; appelle onLock quand le délai est passé. Retourne une fonction d'arrêt. */
 export function watchIdle(onLock) {
-  for (const e of ['pointerdown', 'keydown'])
-    addEventListener(e, () => {
-      if (state.key && Date.now() - touched > 20_000) keep(state.key);
-    }, { passive: true });
-  setInterval(() => {
+  const onActivity = () => {
+    if (state.key && Date.now() - touched > 20_000) keep(state.key);
+  };
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, onActivity, { passive: true });
+  const timer = setInterval(() => {
     if (state.key && lockMinutes() && Date.now() - touched > lockMinutes() * 60_000) forget().then(onLock);
   }, 15_000);
+  return () => {
+    for (const e of ['pointerdown', 'keydown']) removeEventListener(e, onActivity);
+    clearInterval(timer);
+  };
 }
 
 // ---------------------------------------------------------------- compte

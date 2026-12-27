@@ -3,6 +3,7 @@ import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import express from 'express';
 import { config } from './config.js';
+import { initChannels } from './channels/index.js';
 import { loadUser, requireAuth, requireAdmin, requireHeader } from './lib/auth.js';
 import { adminExists } from './services/accounts.js';
 import { registerAutomationJob } from './services/events.js';
@@ -17,7 +18,8 @@ import { router as v1 } from './routes/v1.js';
 import { router as admin } from './routes/admin.js';
 import { publicSettings } from './services/settings.js';
 
-export const { version } = JSON.parse(readFileSync(path.join(config.root, 'package.json'), 'utf8'));
+const ROOT = path.resolve(import.meta.dirname, '..');
+export const { version } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -30,7 +32,7 @@ const HEADERS = {
 };
 const BODY_ERRORS = { 'entity.parse.failed': 'Requête mal formée.', 'entity.too.large': 'Ce fichier ou ce texte est trop volumineux.' };
 
-const nm = (p) => path.join(config.root, 'node_modules', p);
+const nm = (p) => path.join(ROOT, 'node_modules', p);
 const font = (name) => nm(`@fontsource-variable/${name}`);
 const VENDOR = {
   'uqr.js': nm('uqr/dist/index.mjs'),
@@ -49,6 +51,7 @@ export function initJobs() {
 }
 
 export function createApp() {
+  initChannels();
   initJobs();
   const app = express();
   app.disable('x-powered-by');

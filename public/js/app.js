@@ -5,9 +5,6 @@ import { $, $$, esc, icon, logo, fail } from './ui.js';
 const PAGES = { '': 'home', enveloppes: 'envelopes', enveloppe: 'envelope', proches: 'contacts', deroule: 'plan', connexions: 'connections', reglages: 'settings', journal: 'journal', admin: 'admin' };
 const OPEN = { connexion: 'login', inscription: 'login', secours: 'login', vie: 'alive', p: 'portal', securite: 'security' };
 const NAV = [['', 'disc', 'Aujourd’hui'], ['enveloppes', 'mail', 'Enveloppes'], ['proches', 'users', 'Proches'], ['deroule', 'path', 'Déroulé'], ['connexions', 'plug', 'Connexions']];
-const app = $('#app');
-let cleanup = null;
-let turn = 0;
 
 const shell = (page) => {
   const { user } = state.me;
@@ -22,72 +19,103 @@ const shell = (page) => {
       <button type="button" data-logout>${icon('out')}Se déconnecter</button></div></details></header><main id="main"></main>`;
 };
 
-export async function route() {
-  const mine = ++turn;
-  const [page = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  cleanup?.();
-  cleanup = null;
-  $$('dialog[open]').forEach((d) => d.close());
+let activeApp = null;
+export const route = () => activeApp?.route();
+export const redraw = () => activeApp?.redraw();
+
+/** Initialise l'interface, charge l'état initial et retourne une fonction de nettoyage. */
+export async function initApp(app = $('#app')) {
+  let cleanup = null;
+  let turn = 0;
+
+  async function runRoute() {
+    const mine = ++turn;
+    const [page = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+    cleanup?.();
+    cleanup = null;
+    $$('dialog[open]').forEach((d) => d.close());
+    try {
+      let name = Object.hasOwn(OPEN, page) ? OPEN[page] : Object.hasOwn(PAGES, page) ? PAGES[page] : null;
+      if (!name) return void location.replace('#/');
+      let root = app;
+      if (Object.hasOwn(PAGES, page) || (page === 'securite' && state.me)) {
+        if (!state.me) name = 'landing';
+        else {
+          await refresh();
+          if (mine !== turn) return;
+          app.innerHTML = shell(page);
+          root = $('#main', app);
+        }
+      } else if (OPEN[page] === 'login' && state.me) return void location.replace('#/');
+      const view = await import(`./views/${name}.js`);
+      if (mine !== turn) return;
+      if (root === app) app.replaceChildren();
+      const stop = await view.render(root, page, ...args);
+      if (mine !== turn) stop?.();
+      else cleanup = stop;
+      const h1 = $('h1', app)?.textContent;
+      document.title = page && h1 ? `${h1} · ${state.about.instanceName}` : state.about.instanceName;
+      scrollTo(0, 0);
+    } catch (err) {
+      if (err.status !== 401) fail(err);
+    }
+  }
+
+  /** Redessine la page en cours, sans remonter en haut. */
+  async function runRedraw() {
+    const y = scrollY;
+    await runRoute();
+    scrollTo(0, y);
+  }
+
+  const onClick = async (e) => {
+    const open = $('.menu[open]', app);
+    if (open && (!open.contains(e.target) || e.target.closest('.menu-pop a, .menu-pop button'))) open.open = false;
+    if (e.target.closest('[data-theme-toggle]')) {
+      const el = document.documentElement;
+      localStorage.setItem('icod.theme', (el.dataset.theme = el.dataset.theme === 'light' ? 'dark' : 'light'));
+    }
+    if (e.target.closest('[data-lock]')) forget().then(runRoute);
+    if (e.target.closest('[data-logout]')) {
+      await logout();
+      location.hash = '#/';
+      runRoute();
+    }
+  };
+  const onSignedOut = () => {
+    if (!state.me) return;
+    forget();
+    state.me = null;
+    location.hash = '#/connexion';
+  };
+
+  document.addEventListener('click', onClick);
+  addEventListener('hashchange', runRoute);
+  addEventListener('icod:redraw', runRedraw);
+  addEventListener('icod:signed-out', onSignedOut);
+  const stopIdle = watchIdle(runRoute);
+
+  activeApp = { route: runRoute, redraw: runRedraw };
+  const dispose = () => {
+    turn++;
+    cleanup?.();
+    cleanup = null;
+    stopIdle();
+    document.removeEventListener('click', onClick);
+    removeEventListener('hashchange', runRoute);
+    removeEventListener('icod:redraw', runRedraw);
+    removeEventListener('icod:signed-out', onSignedOut);
+    if (activeApp?.route === runRoute) activeApp = null;
+  };
+
   try {
-    let name = Object.hasOwn(OPEN, page) ? OPEN[page] : Object.hasOwn(PAGES, page) ? PAGES[page] : null;
-    if (!name) return void location.replace('#/');
-    let root = app;
-    if (Object.hasOwn(PAGES, page) || (page === 'securite' && state.me)) {
-      if (!state.me) name = 'landing';
-      else {
-        await refresh();
-        if (mine !== turn) return;
-        app.innerHTML = shell(page);
-        root = $('#main');
-      }
-    } else if (OPEN[page] === 'login' && state.me) return void location.replace('#/');
-    const view = await import(`./views/${name}.js`);
-    if (mine !== turn) return;
-    if (root === app) app.replaceChildren();
-    const stop = await view.render(root, page, ...args);
-    if (mine !== turn) stop?.();
-    else cleanup = stop;
-    const h1 = $('h1', app)?.textContent;
-    document.title = page && h1 ? `${h1} · ${state.about.instanceName}` : state.about.instanceName;
-    scrollTo(0, 0);
+    state.about = await api.get('/about');
   } catch (err) {
-    if (err.status !== 401) fail(err);
+    app.innerHTML = `<main class="page is-narrow"><h1>ICOD ne répond pas</h1><p>${esc(err.message)}</p><a class="btn" href="">Réessayer</a></main>`;
+    dispose();
+    throw err;
   }
+  await api.get('/me').then((me) => (state.me = me), () => {});
+  await runRoute();
+  return dispose;
 }
-/** Redessine la page en cours, sans remonter en haut. */
-export async function redraw() {
-  const y = scrollY;
-  await route();
-  scrollTo(0, y);
-}
-
-document.addEventListener('click', async (e) => {
-  const open = $('.menu[open]');
-  if (open && (!open.contains(e.target) || e.target.closest('.menu-pop a, .menu-pop button'))) open.open = false;
-  if (e.target.closest('[data-theme-toggle]')) {
-    const el = document.documentElement;
-    localStorage.setItem('icod.theme', (el.dataset.theme = el.dataset.theme === 'light' ? 'dark' : 'light'));
-  }
-  if (e.target.closest('[data-lock]')) forget().then(route);
-  if (e.target.closest('[data-logout]')) {
-    await logout();
-    location.hash = '#/';
-    route();
-  }
-});
-addEventListener('hashchange', route);
-addEventListener('icod:redraw', redraw);
-addEventListener('icod:signed-out', () => {
-  if (!state.me) return;
-  forget();
-  state.me = null;
-  location.hash = '#/connexion';
-});
-watchIdle(route);
-
-state.about = await api.get('/about').catch((err) => {
-  app.innerHTML = `<main class="page is-narrow"><h1>ICOD ne répond pas</h1><p>${esc(err.message)}</p><a class="btn" href="">Réessayer</a></main>`;
-  throw err;
-});
-await api.get('/me').then((me) => (state.me = me), () => {});
-route();

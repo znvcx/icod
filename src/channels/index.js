@@ -30,7 +30,11 @@ const trial = {
   },
 };
 
-export const DRIVERS = Object.fromEntries([mailgun, resend, brevo, smtp, twilio, ntfy, telegram, chat, webhook, ...(config.demo ? [trial] : [])].map((d) => [d.id, d]));
+export const DRIVERS = Object.fromEntries([mailgun, resend, brevo, smtp, twilio, ntfy, telegram, chat, webhook].map((d) => [d.id, d]));
+export function initChannels() {
+  if (config?.demo) DRIVERS.essai = trial;
+  else delete DRIVERS.essai;
+}
 export const describeDrivers = () => Object.values(DRIVERS).map(({ send, ...d }) => d);
 
 /** Valide la configuration saisie. Un secret laissé vide garde l'ancien. */

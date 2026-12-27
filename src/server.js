@@ -1,11 +1,14 @@
-import { config } from './config.js';
-import { db } from './db/index.js';
+import { initConfig, loadConfig } from './config.js';
+import { initDb } from './db/index.js';
 import { createApp, initJobs } from './app.js';
 import { startCleanup } from './lib/auth.js';
 import { adminExists } from './services/accounts.js';
 import { tick } from './services/protocol.js';
 import { getSetting } from './services/settings.js';
 import { safeRequest } from './lib/net.js';
+
+const config = initConfig(loadConfig());
+const { db } = initDb(config.dbPath);
 
 const server = createApp().listen(config.port, config.host, () => {
   console.log(`\n  ICOD veille sur http://${config.host === '0.0.0.0' ? 'localhost' : config.host}:${config.port}\n`);
