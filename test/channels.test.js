@@ -46,6 +46,25 @@ test('checkConfig valide les champs requis, secrets, e-mails, URL et retours à 
   assert.throws(() => checkConfig(driver, { apiKey: 'k\nmalicious', from: 'a@b.org' }), /une seule ligne/i);
 });
 
+test('checkConfig redemande les secrets quand le serveur change', () => {
+  const smtp = { host: 'smtp.exemple.org', port: '465', user: 'cam', pass: 'mdp', from: 'a@b.org' };
+  assert.equal(checkConfig(DRIVERS.smtp, { ...smtp, host: 'SMTP.exemple.org', port: '587', pass: '' }, smtp).pass, 'mdp');
+  assert.throws(() => checkConfig(DRIVERS.smtp, { ...smtp, host: 'ailleurs.org', pass: '' }, smtp), /Mot de passe : nouvelle adresse/);
+  assert.equal(checkConfig(DRIVERS.smtp, { ...smtp, host: 'ailleurs.org', pass: 'neuf' }, smtp).pass, 'neuf');
+
+  const ntfy = { server: 'https://ntfy.exemple.org', topic: 'a', token: 'tk' };
+  assert.equal(checkConfig(DRIVERS.ntfy, { ...ntfy, server: 'https://ntfy.exemple.org/', token: '' }, ntfy).token, 'tk');
+  assert.throws(() => checkConfig(DRIVERS.ntfy, { ...ntfy, server: 'http://ntfy.exemple.org', token: '' }, ntfy), /nouvelle adresse/);
+
+  const hook = { url: 'https://a.exemple.org/x', auth: 'Bearer k' };
+  assert.equal(checkConfig(DRIVERS.webhook, { url: '', auth: '' }, hook).auth, 'Bearer k');
+  // Même origine ou non, la réponse est la même : l'adresse masquée ne se devine pas.
+  for (const url of ['https://a.exemple.org/x', 'https://b.exemple.org/x']) {
+    assert.throws(() => checkConfig(DRIVERS.webhook, { url, auth: '' }, hook), /nouvelle adresse/);
+  }
+  assert.equal(checkConfig(DRIVERS.webhook, { url: 'https://b.exemple.org/x', auth: 'Bearer n' }, hook).auth, 'Bearer n');
+});
+
 test('visibleConfig ne révèle jamais la valeur des secrets', () => {
   const driver = DRIVERS.resend;
   const shown = visibleConfig(driver, { apiKey: 're_super_secret', from: 'veille@exemple.org', fromName: 'ICOD' });

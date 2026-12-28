@@ -37,7 +37,10 @@ export function initChannels() {
 }
 export const describeDrivers = () => Object.values(DRIVERS).map(({ send, ...d }) => d);
 
-/** Valide la configuration saisie. Un secret laissé vide garde l'ancien. */
+/** Ce qui désigne le serveur : l'origine d'une adresse web, sinon le nom saisi. */
+const serverOf = (f, v) => (f.type === 'url' ? new URL(v).origin : v.toLowerCase());
+
+/** Valide la configuration saisie. Un secret laissé vide garde l'ancien, tant que le serveur reste le même. */
 export function checkConfig(driver, input = {}, previous = {}) {
   const out = {};
   for (const f of driver.fields) {
@@ -59,6 +62,13 @@ export function checkConfig(driver, input = {}, previous = {}) {
     if (v && f.pattern && !new RegExp(f.pattern).test(v)) throw new HttpError(400, `${f.label} : format inattendu.`);
     out[f.key] = v;
   }
+  // Un secret gardé ne part jamais vers un autre serveur que celui pour lequel il a été saisi.
+  // Une adresse secrète n'est jamais comparée à l'ancienne : la réponse aiderait à la deviner.
+  const moved = driver.fields.some((f) => f.target && previous[f.key] && (f.type === 'secret'
+    ? cleanText(input[f.key], 1000)
+    : serverOf(f, out[f.key]) !== serverOf(f, previous[f.key])));
+  const kept = moved && driver.fields.find((f) => f.type === 'secret' && previous[f.key] && !cleanText(input[f.key], 1000));
+  if (kept) throw new HttpError(400, `${kept.label} : nouvelle adresse, saisis ce champ à nouveau.${kept.required ? '' : ' S’il n’en faut plus, supprime puis recrée.'}`);
   return out;
 }
 /** Ce que l'écran peut montrer : jamais un secret, seulement s'il est renseigné. */

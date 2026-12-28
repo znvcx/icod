@@ -21,7 +21,7 @@ const folder = (c, name) => call(c, 'MKCOL', at(c, name), { accept: [405] });
 export default {
   id: 'webdav', name: 'WebDAV', about: 'Nextcloud, kDrive, Synology et tout serveur WebDAV.',
   fields: [
-    { key: 'url', label: 'Adresse WebDAV', type: 'url', required: true, placeholder: 'https://nuage.exemple.org/remote.php/dav/files/camille', help: 'Le dossier doit exister. ICOD y crée le sien.' },
+    { key: 'url', label: 'Adresse WebDAV', type: 'url', required: true, target: true, placeholder: 'https://nuage.exemple.org/remote.php/dav/files/camille', help: 'Le dossier doit exister. ICOD y crée le sien.' },
     { key: 'user', label: 'Identifiant', type: 'text', required: true },
     { key: 'password', label: 'Mot de passe d’application', type: 'secret', required: true, help: 'Crée-en un exprès : il continuera de marcher si tu changes ton mot de passe.' },
     { key: 'link', label: 'Lien de partage pour tes proches', type: 'url', help: 'Facultatif. Le lien du dossier partagé, affiché à tes proches avec l’export.' },

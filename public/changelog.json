@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-28",
     "changes": [
+      "Quand tu changes l'adresse d'un canal ou d'un dépôt, tes accès sont mieux protégés et peuvent t'être redemandés.",
       "La protection des réglages confidentiels de ton installation est renforcée.",
       "Tes accès pour les outils externes sont mieux protégés : ton mot de passe est demandé, et tu peux les révoquer en récupérant ton compte.",
       "Ton instance résiste mieux aux envois abusifs de personnes non connectées."

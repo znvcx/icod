@@ -8,7 +8,7 @@ import { FROM, sender } from './_http.js';
 export default {
   id: 'smtp', name: 'SMTP', kind: 'email', about: 'E-mails par n’importe quel serveur de messagerie.',
   fields: [
-    { key: 'host', label: 'Serveur', type: 'text', required: true, placeholder: 'smtp.exemple.org' },
+    { key: 'host', label: 'Serveur', type: 'text', required: true, target: true,placeholder: 'smtp.exemple.org' },
     { key: 'port', label: 'Port', type: 'select', options: { 465: '465 (TLS)', 587: '587 (STARTTLS)' } },
     { key: 'user', label: 'Identifiant', type: 'text' },
     { key: 'pass', label: 'Mot de passe', type: 'secret', help: 'Avec la double authentification, crée un mot de passe d’application.' },
