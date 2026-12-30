@@ -36,6 +36,10 @@ Chaque bloc est lié à son usage par des données authentifiées (enveloppe, ve
 
 Noms, adresses et numéros des membres et des proches. Dates, déroulé, message d'accompagnement. Nombre, taille arrondie, destinataires et délais des enveloppes, taille exacte des fichiers. Clés des canaux d'envoi, nécessaires en l'absence du membre : elles sont chiffrées au repos et jamais réaffichées.
 
+## Ce que l'instance signale
+
+Seulement si l'administrateur l'a accepté : une fois par semaine, le nom de l'application, sa version et un numéro tiré au hasard, à ping.zrx.one. Aucun nombre de comptes, d'enveloppes ou de proches. `TELEMETRY_URL=` coupe tout.
+
 ## Limites assumées
 
 - **Les dossiers des applications reliées ne sont pas scellés.** Contrairement aux enveloppes, ils arrivent lisibles sur le serveur, qui les chiffre au repos avec `APP_SECRET`. Le proche doit prouver son code pour les télécharger, mais l'hébergeur peut les lire, comme le service où une copie est déposée. Rien n'est demandé avant le déclenchement et le délai choisi, sauf un essai, effacé après 24 heures. Le retour du membre efface les dossiers et leurs copies, pas ce qu'un proche a déjà téléchargé.

@@ -49,6 +49,8 @@ export function loadConfig(env = process.env) {
     openRegistration: bool(env.ALLOW_REGISTRATION, true),
     setupCode: env.SETUP_CODE || '',
     basePath: '/' + (env.BASE_PATH || '').replace(/^\/+|\/+$/g, ''),
+    // Statistiques communes, envoyées seulement si l'administrateur dit oui. Vide : la question n'est pas posée.
+    telemetryUrl: env.TELEMETRY_URL ?? 'https://ping.zrx.one/',
     // Canal « essai » : garde les messages en mémoire au lieu de les envoyer (tests et démonstration).
     demo: bool(env.ICOD_DEMO, false),
   };

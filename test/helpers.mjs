@@ -12,7 +12,7 @@ import { runJobs } from '../src/services/deliver.js';
 import { setSettings } from '../src/services/settings.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'icod-test-'));
-const config = initConfig(loadConfig({ ...process.env, DATA_DIR: dir, APP_SECRET: 'x'.repeat(40), ICOD_DEMO: 'true', SETUP_CODE: '' }));
+const config = initConfig(loadConfig({ TELEMETRY_URL: '', ...process.env, DATA_DIR: dir, APP_SECRET: 'x'.repeat(40), ICOD_DEMO: 'true', SETUP_CODE: '' }));
 export const { db, q, tx } = initDb(config.dbPath);
 protocol.setManual(true);
 export { createApp, outbox, protocol, runJobs, setSettings, c };

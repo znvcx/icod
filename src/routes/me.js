@@ -6,6 +6,7 @@ import { HttpError, needEmail, needBlob, needSecret, oneLine, jsonParse } from '
 import { getSetting } from '../services/settings.js';
 import * as protocol from '../services/protocol.js';
 import { engineCount } from '../services/ai.js';
+import { askTelemetry } from '../services/telemetry.js';
 import { emit, eventLabel } from '../services/events.js';
 import { confirmPassword, authHash, needSalt, vaultOf, pinHash } from '../services/accounts.js';
 
@@ -49,6 +50,7 @@ router.get('/', (req, res) => {
     })),
     storage: { used, max: getSetting('maxStorageMb') * 1048576 },
     ai: { count: engineCount(u.id) },
+    telemetryAsk: askTelemetry(u),
   });
 });
 

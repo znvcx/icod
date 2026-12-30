@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { state } from '../vault.js';
+import { mountTelemetryCard } from '../telemetry.js';
 import { $, esc, icon, field, input, select, check, onSubmit, busy, confirmBox, toast, relative, size, plural, day, redraw } from '../ui.js';
 
 const STATUS = { setup: 'Pas démarrée', active: 'En veille', paused: 'En pause', released: 'Déclenchée' };
@@ -22,7 +23,9 @@ export async function render(root) {
     <form>${groups.map(([id, title, text]) => `<section class="block"><h2>${title}</h2><p>${text}</p><div class="${id === 'network' || id === 'identity' ? '' : 'pair'}">${fields.filter((f) => f.group === id).map(control).join('')}</div></section>`).join('')}<div class="bar"><button class="btn btn-main">Enregistrer les réglages</button></div></form>
     <section class="block"><h2>Membres</h2><p>Suspendre un membre arrête aussi sa veille : plus de rappels, plus d’envois. Aucun mot de passe ne peut être rétabli d’ici, seul son code de secours le peut.</p><ul class="rows">${users.map((u) => `<li><div class="row"><span class="face">${esc(u.name[0].toUpperCase())}</span><span class="row-main"><b>${esc(u.name)}</b><small>${esc(u.email)}<br>Depuis le ${day(u.createdAt)}, ${plural(u.envelopes, 'enveloppe')}, ${size(u.storage)}</small></span><span class="row-side">${u.disabled ? '<span class="tag is-bad">Suspendu</span>' : `<span class="tag">${STATUS[u.status]}</span>`}${u.role === 'admin' ? '<span class="tag">Admin</span>' : ''}
       ${u.me ? '' : `<button type="button" class="btn btn-small" data-user="${u.id}" data-act="${u.disabled ? 'on' : 'off'}">${u.disabled ? 'Rétablir' : 'Suspendre'}</button><button type="button" class="btn btn-small" data-user="${u.id}" data-act="${u.role === 'admin' ? 'member' : 'admin'}">${u.role === 'admin' ? 'Retirer admin' : 'Nommer admin'}</button><button type="button" class="link is-danger" data-user="${u.id}" data-act="delete">Supprimer</button>`}</span></div></li>`).join('')}</ul></section>
-    <section class="block"><h2>Sauvegardes</h2><p>Copie ensemble, mais dans deux endroits séparés, la base et le secret du serveur. L’un sans l’autre ne sert à rien : c’est voulu.</p></section></div>`;
+    <section class="block"><h2>Sauvegardes</h2><p>Copie ensemble, mais dans deux endroits séparés, la base et le secret du serveur. L’un sans l’autre ne sert à rien : c’est voulu.</p></section>
+    <section class="block"><h2>Participation</h2><p>Compter les instances, pour savoir si le projet sert et quelles versions sont installées.</p><div data-telemetry></div></section></div>`;
+  mountTelemetryCard($('[data-telemetry]', root));
   onSubmit($('form', root), async (f) => {
     const values = Object.fromEntries(fields.map((x) => [x.key, x.type === 'bool' ? f.has(x.key) : x.type === 'multi' ? f.getAll(x.key) : f.get(x.key)]));
     await api.put('/admin/settings', values);

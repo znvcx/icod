@@ -6,7 +6,7 @@ import * as c from '../public/js/crypto.js';
 
 const dir = path.resolve(import.meta.dirname, '../data-demo');
 fs.rmSync(dir, { recursive: true, force: true });
-Object.assign(process.env, { DATA_DIR: dir, ICOD_DEMO: 'true', APP_SECRET: c.b64(c.randomBytes(32)), PORT: process.env.PORT || '3401', HOST: '127.0.0.1' });
+Object.assign(process.env, { DATA_DIR: dir, ICOD_DEMO: 'true', APP_SECRET: c.b64(c.randomBytes(32)), PORT: process.env.PORT || '3401', HOST: '127.0.0.1', TELEMETRY_URL: process.env.TELEMETRY_URL ?? '' });
 await import('../src/server.js');
 
 const site = `http://127.0.0.1:${process.env.PORT}`;

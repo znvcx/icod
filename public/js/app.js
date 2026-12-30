@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { state, refresh, logout, forget, watchIdle, unlocked } from './vault.js';
 import { $, $$, esc, icon, logo, fail } from './ui.js';
+import { mountTelemetryAsk } from './telemetry.js';
 
 const PAGES = { '': 'home', enveloppes: 'envelopes', enveloppe: 'envelope', proches: 'contacts', deroule: 'plan', connexions: 'connections', reglages: 'settings', journal: 'journal', admin: 'admin' };
 const OPEN = { connexion: 'login', inscription: 'login', secours: 'login', vie: 'alive', p: 'portal', securite: 'security', changelog: 'changelog' };
@@ -19,6 +20,7 @@ const shell = (page) => {
       <button type="button" data-logout>${icon('out')}Se déconnecter</button></div></details></header><main id="main"></main>`;
 };
 
+let askLater = false; // question reportée jusqu'au prochain chargement, si le serveur n'a pas pu enregistrer la réponse
 let activeApp = null;
 export const route = () => activeApp?.route();
 export const redraw = () => activeApp?.redraw();
@@ -43,6 +45,14 @@ export async function initApp(app = $('#app')) {
         else {
           await refresh();
           if (mine !== turn) return;
+          // Question à l'administrateur, seule à l'écran. Elle ne retient jamais un signe de vie ni la page d'un proche.
+          if (state.me.telemetryAsk && !askLater) {
+            document.title = state.about.instanceName;
+            return void (await mountTelemetryAsk(app, (answered) => {
+              askLater = !answered;
+              runRoute();
+            }));
+          }
           app.innerHTML = shell(page);
           root = $('#main', app);
         }

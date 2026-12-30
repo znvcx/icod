@@ -68,6 +68,12 @@ Pour essayer sans rien configurer : `npm run demo`, puis http://127.0.0.1:3401. 
 
 ICOD ne remplace ni un testament ni un service d'urgence.
 
+## Participation aux statistiques
+
+À sa première visite, l'administrateur voit un écran qui lui demande si son instance peut être comptée. Sans son accord, rien n'est envoyé. S'il accepte, l'instance envoie une fois par semaine à [ping.zrx.one](https://ping.zrx.one/) le nom de l'application, sa version et un numéro tiré au hasard. Le nombre de comptes, d'enveloppes ou de proches n'en fait pas partie.
+
+Le choix se change à tout moment dans **Administration**, « Participation » ; l'instance est alors retirée des chiffres. `TELEMETRY_URL=` (vide) supprime la question et tout envoi.
+
 ## Participer
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md). Pour une faille, [SECURITY.md](SECURITY.md).

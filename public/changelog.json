@@ -1,5 +1,12 @@
 [
   {
+    "version": null,
+    "date": "2026-12-30",
+    "changes": [
+      "L'administrateur peut accepter que son instance soit comptée, sans aucun nombre de comptes. Le choix se change dans l'administration."
+    ]
+  },
+  {
     "version": "0.1.6",
     "date": "2026-12-30",
     "changes": [

@@ -5,6 +5,7 @@ import { startCleanup } from './lib/auth.js';
 import { adminExists } from './services/accounts.js';
 import { tick } from './services/protocol.js';
 import { getSetting } from './services/settings.js';
+import { startTelemetry } from './services/telemetry.js';
 import { safeRequest } from './lib/net.js';
 
 const config = initConfig(loadConfig());
@@ -17,6 +18,7 @@ const server = createApp().listen(config.port, config.host, () => {
 
 initJobs();
 startCleanup();
+startTelemetry(); // n'envoie rien sans l'accord de l'administrateur
 const watch = () => tick().catch((err) => console.error('[veille]', err));
 watch();
 const watchTimer = setInterval(watch, 60_000);

@@ -145,6 +145,14 @@ a.row:hover { background: color-mix(in srgb, var(--sunk) 55%, transparent); }
 .dialog h2 { margin: 0 44px 14px 0; }
 .dialog-x { position: absolute; top: 18px; right: 18px; }
 
+/* Participation aux statistiques communes : la question est seule à l'écran. */
+.tele h1 { margin-bottom: 24px; } .tele h1:focus { outline: none; }
+.tele-data { margin: 0 0 1.2em; border-top: 1px solid var(--line); }
+.tele-data div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tele-data dt { color: var(--soft); } .tele-data dd { margin: 0; font-weight: 600; }
+.tele-note { margin-top: 24px; font-size: .95rem; }
+:is(.tele, [data-telemetry]) [role=alert] { margin: 14px 0 0; color: var(--madder); } :is(.tele, [data-telemetry]) [role=alert]:empty { display: none; }
+
 /* ------------------------------------------------ le ciel : sombre dans les deux thèmes, seule sa lumière change */
 .sky { --lite: #86e3ff; --s1: #04070c; --s2: #08101a; position: relative; overflow: hidden; background: var(--s1); color: #e6eff7; transition: --lite 1.1s; }
 .sky[data-sky=gold] { --lite: #ffd592; } .sky[data-sky=dusk] { --lite: #ffa04d; } .sky[data-sky=night] { --lite: #ff7d6b; }
