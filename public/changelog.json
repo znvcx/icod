@@ -1,7 +1,7 @@
 [
   {
-    "version": null,
-    "date": "2026-12-28",
+    "version": "0.1.6",
+    "date": "2026-12-30",
     "changes": [
       "Quand tu changes l'adresse d'un canal ou d'un dépôt, tes accès sont mieux protégés et peuvent t'être redemandés.",
       "La protection des réglages confidentiels de ton installation est renforcée.",
