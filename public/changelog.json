@@ -3,6 +3,7 @@
     "version": null,
     "date": "2026-12-30",
     "changes": [
+      "Ton échéance reste juste quand tu enregistres ton déroulé, même après le report accordé par un proche de confiance.",
       "L'administrateur peut accepter que son instance soit comptée, sans aucun nombre de comptes. Le choix se change dans l'administration."
     ]
   },

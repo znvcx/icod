@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS protocols (
   fail_since INTEGER,
   alert_at INTEGER,
   released_at INTEGER,
-  paused_until INTEGER
+  paused_until INTEGER,
+  postponed_until INTEGER -- report accordé par une personne de confiance
 );
 CREATE TABLE IF NOT EXISTS checkin_links (
   hash TEXT PRIMARY KEY,

@@ -40,7 +40,7 @@ export function readiness(userId) {
 }
 const restart = (userId, c, now) => {
   retryAt.delete(userId);
-  q.run("UPDATE protocols SET status = 'active', last_checkin = ?, next_due = ?, sent = '[]', fail_since = NULL, alert_at = NULL, released_at = NULL, paused_until = NULL WHERE user_id = ?", now, nextDue(now, c), userId);
+  q.run("UPDATE protocols SET status = 'active', last_checkin = ?, next_due = ?, sent = '[]', fail_since = NULL, alert_at = NULL, released_at = NULL, paused_until = NULL, postponed_until = NULL WHERE user_id = ?", now, nextDue(now, c), userId);
 };
 
 export function start(user) {
@@ -126,8 +126,12 @@ export function saveProtocol(user, input) {
   if (p.status === 'released') throw new HttpError(409, 'Le déroulé ne se modifie plus après le déclenchement.');
   const c = checkProtocol(input, user.id);
   const waiting = p.status === 'active' && !jsonParse(p.sent, []).length && !p.alert_at;
-  // En pleine attente, l'échéance suit le nouveau rythme, sans jamais tomber dans le passé.
-  const due = waiting ? Math.max(nextDue(p.last_checkin, c), Date.now() + H) : p.next_due;
+  // Comparé à ce qui est enregistré : un champ absent suit les réglages de l'instance, qui ont pu changer depuis.
+  const stored = jsonParse(p.config, {});
+  const newRhythm = ['tz', 'everyHours', 'hour'].some((k) => c[k] !== stored[k]);
+  // En pleine attente, l'échéance suit le nouveau rythme, sans jamais tomber dans le passé
+  // ni passer avant le report accordé par une personne de confiance.
+  const due = waiting && newRhythm ? Math.max(nextDue(p.last_checkin, c), Date.now() + H, p.postponed_until ?? 0) : p.next_due;
   q.run('UPDATE protocols SET config = ?, next_due = ? WHERE user_id = ?', JSON.stringify(c), due, user.id);
 }
 
@@ -140,7 +144,7 @@ export function guardianVote(user, contact, hasNews) {
   if (hasNews) {
     const due = atHour(Date.now() + c.postponeDays * 24 * H, c.tz, c.hour);
     tx(() => {
-      q.run("UPDATE protocols SET next_due = ?, sent = '[]', alert_at = NULL, fail_since = NULL WHERE user_id = ?", due, user.id);
+      q.run("UPDATE protocols SET next_due = ?, postponed_until = ?, sent = '[]', alert_at = NULL, fail_since = NULL WHERE user_id = ?", due, due, user.id);
       q.run('UPDATE contacts SET confirmed_at = NULL WHERE user_id = ?', user.id);
       q.run('DELETE FROM jobs WHERE user_id = ? AND release = 1', user.id);
       retryAt.delete(user.id);

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 // Colonnes ajoutées après la première version : [table, colonne, type]. Une base existante les reçoit au démarrage.
-const ADDED = [];
+const ADDED = [['protocols', 'postponed_until', 'INTEGER']];
 const clean = (params) => params.map((p) => (p === undefined ? null : typeof p === 'boolean' ? Number(p) : p));
 
 /** Ouvre une base SQLite, applique le schéma et renvoie { db, q, tx } (sans effet de bord à l'import). */

@@ -44,7 +44,7 @@ router.post('/demo/skip', async (req, res, next) => {
   const ms = hours * 3_600_000;
   const p = protocol.protocolOf(req.user.id);
   const back = (v) => (v == null ? null : v - ms);
-  q.run('UPDATE protocols SET last_checkin = ?, next_due = ?, sent = ?, alert_at = ?, released_at = ?, paused_until = ? WHERE user_id = ?', back(p.last_checkin), back(p.next_due), JSON.stringify(jsonParse(p.sent, []).map(back)), back(p.alert_at), back(p.released_at), back(p.paused_until), req.user.id);
+  q.run('UPDATE protocols SET last_checkin = ?, next_due = ?, sent = ?, alert_at = ?, released_at = ?, paused_until = ?, postponed_until = ? WHERE user_id = ?', back(p.last_checkin), back(p.next_due), JSON.stringify(jsonParse(p.sent, []).map(back)), back(p.alert_at), back(p.released_at), back(p.paused_until), back(p.postponed_until), req.user.id);
   await protocol.tick();
   await protocol.tick();
   res.json({ ok: true });

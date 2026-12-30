@@ -140,6 +140,38 @@ test('personnes de confiance : une réponse suffit à tout arrêter, l’accél�
   assert.equal(phase(a), 'released');
 });
 
+test('enregistrer le déroulé ne raccourcit pas le report accordé par une personne de confiance', async () => {
+  const a = await member('report@exemple.org');
+  await a.channel();
+  const noa = await a.contact('Noa', { guardian: true });
+  await a.ok('POST', '/me/protocol/start');
+  // Rien n'est encore enregistré : le premier enregistrement suit le rythme par défaut du moment.
+  const initial = protocol.protocolOf(a.id).next_due;
+  setSettings({ defaultEveryDays: 30 });
+  const { protocol: fresh } = await a.ok('GET', '/me');
+  await a.ok('PUT', '/me/protocol', fresh.config);
+  setSettings({ defaultEveryDays: 7 });
+  assert.ok(protocol.protocolOf(a.id).next_due > initial);
+  await a.ok('PUT', '/me/protocol', { ...fresh.config, everyHours: 168 });
+  await untilGrace(a);
+  await noa.portal.ok('POST', '/portal/contact/vote', { news: true });
+  const due = protocol.protocolOf(a.id).next_due;
+  const { protocol: p } = await a.ok('GET', '/me');
+  await a.ok('PUT', '/me/protocol', { ...p.config, cover: 'Autre texte' });
+  assert.equal(protocol.protocolOf(a.id).next_due, due);
+  await a.ok('PUT', '/me/protocol', { ...p.config, everyHours: 48 });
+  assert.equal(protocol.protocolOf(a.id).next_due, due);
+  // Un rythme plus long repousse l'échéance ; revenir à un rythme court s'arrête au report.
+  await a.ok('PUT', '/me/protocol', { ...p.config, everyHours: 720 });
+  assert.ok(protocol.protocolOf(a.id).next_due > due);
+  await a.ok('PUT', '/me/protocol', { ...p.config, everyHours: 48 });
+  assert.equal(protocol.protocolOf(a.id).next_due, due);
+  // Un signe de vie ouvre un nouveau cycle : le report ne compte plus.
+  await a.ok('POST', '/me/checkin');
+  await a.ok('PUT', '/me/protocol', { ...p.config, everyHours: 24 });
+  assert.ok(protocol.protocolOf(a.id).next_due < due);
+});
+
 test('pause ou arrêt : les confirmations des personnes de confiance sont remises à zéro', async () => {
   const a = await member('pause-garde@exemple.org');
   await a.channel();

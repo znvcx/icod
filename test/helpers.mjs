@@ -33,7 +33,7 @@ export async function skip(userId, hours) {
   const ms = hours * H;
   const p = protocol.protocolOf(userId);
   const b = (v) => (v == null ? null : v - ms);
-  q.run('UPDATE protocols SET last_checkin=?, next_due=?, sent=?, alert_at=?, released_at=?, paused_until=?, fail_since=? WHERE user_id=?', b(p.last_checkin), b(p.next_due), JSON.stringify(JSON.parse(p.sent).map(b)), b(p.alert_at), b(p.released_at), b(p.paused_until), b(p.fail_since), userId);
+  q.run('UPDATE protocols SET last_checkin=?, next_due=?, sent=?, alert_at=?, released_at=?, paused_until=?, fail_since=?, postponed_until=? WHERE user_id=?', b(p.last_checkin), b(p.next_due), JSON.stringify(JSON.parse(p.sent).map(b)), b(p.alert_at), b(p.released_at), b(p.paused_until), b(p.fail_since), b(p.postponed_until), userId);
   await protocol.tick();
 }
 
