@@ -146,13 +146,17 @@ export async function safeRequest(raw, { method = 'POST', headers = {}, body, ti
   const target = await assertPublicUrl(String(raw));
   // Un corps envoyé au fil de l'eau annonce lui-même sa taille.
   const length = body === undefined || isStream(body) ? {} : { 'Content-Length': Buffer.byteLength(body) };
-  const res = await request(target, { method, headers: { ...headers, ...length }, body, signal });
+  // Node annonce un délai dépassé comme un simple abandon (ABORT_ERR) : les appelants attendent TimeoutError.
+  const late = (err) => {
+    throw signal.aborted && !(err instanceof HttpError) ? Object.assign(new Error('délai dépassé', { cause: err }), { name: 'TimeoutError' }) : err;
+  };
+  const res = await request(target, { method, headers: { ...headers, ...length }, body, signal }).catch(late);
   const status = res.statusCode;
   if (status >= 300 && status < 400) {
     res.resume();
     throw new Error(`redirection refusée (${status})`);
   }
-  const text = (await readCapped(res, maxBytes)).toString('utf8');
+  const text = (await readCapped(res, maxBytes).catch(late)).toString('utf8');
   return {
     ok: status >= 200 && status < 300,
     status,

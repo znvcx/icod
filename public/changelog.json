@@ -1,8 +1,9 @@
 [
   {
     "version": null,
-    "date": "2026-12-30",
+    "date": "2027-01-01",
     "changes": [
+      "Quand un service d'envoi ou de dépôt met trop de temps à répondre, le message d'erreur te le dit maintenant clairement.",
       "Ton échéance reste juste quand tu enregistres ton déroulé, même après le report accordé par un proche de confiance.",
       "L'administrateur peut accepter que son instance soit comptée, sans aucun nombre de comptes. Le choix se change dans l'administration."
     ]
