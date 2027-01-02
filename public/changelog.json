@@ -3,6 +3,7 @@
     "version": null,
     "date": "2027-01-02",
     "changes": [
+      "Tes enveloppes différées sont désormais libérées sans délai supplémentaire lorsqu'elles arrivent à échéance pendant l'envoi d'autres rappels.",
       "La veille régulière de ton instance évite des lectures inutiles lorsque rien n'est dû.",
       "Quand un service d'envoi ou de dépôt met trop de temps à répondre, le message d'erreur te le dit maintenant clairement.",
       "Ton échéance reste juste quand tu enregistres ton déroulé, même après le report accordé par un proche de confiance.",
