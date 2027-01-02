@@ -2,7 +2,7 @@ import { PROVIDERS, baseUrlFor, providerName } from './index.js';
 import { LLMError, httpError, redactSecret } from './errors.js';
 import { safeRequest } from '../lib/net.js';
 
-const NOT_CHAT = /embed|whisper|tts|dall-e|image|imagen|veo|lyria|banana|audio|realtime|live|moderation|transcri|sora|babbage|davinci|instruct|search|guard|ocr|voxtral|robotics|computer-use|deep-research|aqa|playai|orpheus/i;
+const NOT_CHAT = /embed|whisper|tts|dall-e|image|imagen|veo|lyria|banana|audio|realtime|live|moderation|transcri|sora|babbage|davinci|instruct|search|guard|ocr|voxtral|robotics|computer-use|deep-research|imagine|video|voice|multi-agent|aqa|playai|orpheus/i;
 const NOT_OPENAI_CHAT = /codex|-pro(-|$)|^(?!gpt-|o\d|chatgpt-)/i;
 
 async function getJSON(provider, url, headers, apiKey, custom = false) {

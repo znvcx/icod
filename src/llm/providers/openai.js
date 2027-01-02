@@ -1,5 +1,9 @@
 import { httpError } from '../errors.js';
 import { safeRequest } from '../../lib/net.js';
+import { jsonFormat } from '../infomaniak.js';
+
+/** Réflexion de Grok au plus bas : seul grok-4.3 accepte « none », les suivants la gardent toujours. Un modèle inconnu garde son réglage par défaut. */
+const grokEffort = (model) => (/^grok-4\.3(-|$)/.test(model) ? 'none' : /^grok-(4\.[5-9]|[5-9])(?!.*multi-agent)/.test(model) ? 'low' : null);
 
 /** OpenAI officiel, ou tout serveur compatible (Mistral, OpenRouter, Groq, DeepSeek, xAI, Ollama, LM Studio). */
 export async function complete({ apiKey, model, baseUrl, provider }, { system, prompt, maxTokens = 1600, temperature = 0.6, json = false }) {
@@ -11,12 +15,18 @@ export async function complete({ apiKey, model, baseUrl, provider }, { system, p
       ...(system ? [{ role: 'system', content: system }] : []),
       { role: 'user', content: prompt },
     ],
-    ...(json ? { response_format: { type: 'json_object' } } : {}),
+    ...(json ? { response_format: jsonFormat(url) } : {}),
   };
   if (official) {
     const effort = /^gpt-6(\.1-terra|-luna)/.test(model) ? 'none' : /^gpt-5(-mini|-nano)?(-\d{4}-\d{2}-\d{2})?$/.test(model) ? 'minimal' : null;
     if (effort) body.reasoning_effort = effort;
     body.max_completion_tokens = effort === 'none' ? maxTokens : Math.max(maxTokens, 2000);
+  } else if (provider === 'xai') {
+    const effort = grokEffort(model);
+    if (effort) body.reasoning_effort = effort;
+    // Chez xAI, ce plafond ne compte que la réponse visible, pas la réflexion.
+    body.max_completion_tokens = maxTokens;
+    body.temperature = temperature;
   } else {
     body.max_tokens = maxTokens;
     body.temperature = temperature;
