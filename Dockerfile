@@ -1,5 +1,5 @@
 # ICOD en conteneur : la base SQLite et le secret de chiffrement vivent dans deux volumes, /data et /secret.
-FROM node:22.24.0-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+FROM node:26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
