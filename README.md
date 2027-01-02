@@ -1,7 +1,5 @@
 # ICOD
 
-[![Tests](https://github.com/znvcx/icod/actions/workflows/ci.yml/badge.svg)](https://github.com/znvcx/icod/actions/workflows/ci.yml)
-
 *In Case Of Death.* Tant que tu donnes signe de vie, rien ne part. Le jour où tu ne réponds plus à plusieurs rappels, tes proches reçoivent les instructions que tu as préparées pour eux, chiffrées de bout en bout.
 
 *English: a self-hosted, end-to-end encrypted dead man's switch. Miss enough reminders and your loved ones receive the envelopes you sealed for them. The server holds the ciphertext, they hold the key, and neither can open anything alone. The interface is in French.*
