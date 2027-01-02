@@ -289,7 +289,16 @@ let ticking = null;
 /** Un passage de la veille. Un seul à la fois : deux passages simultanés enverraient deux rappels. */
 export const tick = () => (ticking ??= pass().finally(() => (ticking = null)));
 async function pass() {
-  const users = q.all("SELECT u.* FROM users u JOIN protocols p ON p.user_id = u.id WHERE u.disabled = 0 AND p.status IN ('active', 'paused', 'released')");
+  const now = Date.now();
+  const users = q.all(
+    `SELECT u.* FROM users u JOIN protocols p ON p.user_id = u.id
+     WHERE u.disabled = 0 AND (
+       (p.status = 'active' AND (p.next_due <= ? OR p.sent <> '[]' OR p.alert_at IS NOT NULL))
+       OR (p.status = 'paused' AND p.paused_until <= ?)
+       OR (p.status = 'released' AND EXISTS (SELECT 1 FROM envelopes e WHERE e.user_id = u.id AND e.released_at IS NULL AND MAX(?, p.released_at) >= p.released_at + e.delay_hours * 3600000))
+     )`,
+    now, now, now
+  );
   for (const user of users) {
     try {
       await advance(user, Date.now());
